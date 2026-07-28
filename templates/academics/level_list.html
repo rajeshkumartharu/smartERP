@@ -1,27 +1,93 @@
 {% extends "base/admin_base.html" %}
-{% block page_title %}Levels{% endblock %}
-{% block academics_content %}
-<div class="max-w-4xl">
-    <h1 class="text-xl font-medium text-slate-800 mb-1">Levels</h1>
-    <p class="text-sm text-slate-500 mb-6">Schooling levels, e.g. Primary, Lower Secondary, Secondary, +2 College.</p>
 
+{% block title %}Levels · SmartSchool{% endblock %}
+
+{% block content %}
+
+<div class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- Page Header -->
+    <h1 class="text-xl font-medium text-slate-800 mb-1">Levels</h1>
+    <p class="text-sm text-slate-500 mb-6">
+        Schooling levels, e.g. Primary, Lower Secondary, Secondary, +2 College.
+    </p>
+
+    <!-- Add / Edit Form -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-8">
-        <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">Add level</h2>
-        <form method="POST" novalidate>
+        <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
+            {% if editing_level %}Edit level: {{ editing_level.name }}{% else %}Add level{% endif %}
+        </h2>
+        <form method="POST" action="{% if editing_level %}{% url 'level_edit' editing_level.id %}{% else %}{% url 'level_list' %}{% endif %}" novalidate>
             {% csrf_token %}
+            
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-                {% include "academics/_field.html" with field=form.name %}
-                {% include "academics/_field.html" with field=form.code %}
-                {% include "academics/_field.html" with field=form.order %}
+                <!-- Name -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Name</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Code -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Code</label>
+                    {{ form.code }}
+                    {% if form.code.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.code.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Order -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Order</label>
+                    {{ form.order }}
+                    {% if form.order.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.order.errors.0 }}</p>
+                    {% endif %}
+                </div>
             </div>
-            <div class="flex gap-6 mb-4">
-                <label class="flex items-center gap-2 text-sm text-slate-600">{{ form.uses_faculty }} Uses faculty (e.g. Science/Management/Arts)</label>
-                <label class="flex items-center gap-2 text-sm text-slate-600">{{ form.uses_shift }} Uses shift (e.g. Morning/Day)</label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 items-center">
+                <!-- Uses Faculty Checkbox -->
+                <label class="flex items-center gap-2 text-sm text-slate-600 mb-1">
+                    {{ form.uses_faculty }}
+                    Uses faculty (e.g. Science/Management/Arts)
+                </label>
+
+                <!-- Uses Shift Checkbox -->
+                <label class="flex items-center gap-2 text-sm text-slate-600 mb-1">
+                    {{ form.uses_shift }}
+                    Uses shift (e.g. Morning/Day)
+                </label>
             </div>
-            <button type="submit" class="py-2.5 px-5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-lg transition-colors">Add level</button>
+
+            <div class="flex items-center gap-3">
+                <button type="submit"
+                        class="py-2.5 px-5 bg-blue-200 hover:bg-blue-600 text-black text-sm font-medium rounded-lg transition-colors">
+                    {% if editing_level %}Update level{% else %}Add level{% endif %}
+                </button>
+                {% if editing_level %}
+                <a href="{% url 'level_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
+                {% endif %}
+            </div>
+
         </form>
     </div>
 
+    <!-- Messages -->
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+        {% for message in messages %}
+        <div class="p-3 rounded-lg text-sm border {% if message.tags == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-green-50 border-green-200 text-green-700{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Table -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <table class="w-full text-sm">
             <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
@@ -31,29 +97,53 @@
                     <th class="text-left px-4 py-3">Code</th>
                     <th class="text-left px-4 py-3">Faculty?</th>
                     <th class="text-left px-4 py-3">Shift?</th>
-                    <th class="px-4 py-3"></th>
+                    <th class="px-4 py-3 text-right">Actions</th>
                 </tr>
             </thead>
+
             <tbody class="divide-y divide-slate-100">
                 {% for level in levels %}
-                <tr class="hover:bg-slate-50">
+                <tr class="hover:bg-slate-50 {% if editing_level and editing_level.id == level.id %}bg-amber-50/50{% endif %}">
                     <td class="px-4 py-3 text-slate-500">{{ level.order }}</td>
                     <td class="px-4 py-3 font-medium text-slate-800">{{ level.name }}</td>
                     <td class="px-4 py-3 text-slate-600">{{ level.get_code_display }}</td>
-                    <td class="px-4 py-3 text-slate-600">{% if level.uses_faculty %}Yes{% else %}—{% endif %}</td>
-                    <td class="px-4 py-3 text-slate-600">{% if level.uses_shift %}Yes{% else %}—{% endif %}</td>
-                    <td class="px-4 py-3 text-right">
-                        <form method="POST" action="{% url 'academics_delete' 'level' level.id %}" onsubmit="return confirm('Delete {{ level.name }}?');">
+                    <td class="px-4 py-3 text-slate-600">
+                        {% if level.uses_faculty %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-brand-50 text-brand-600 font-medium">Yes</span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-slate-600">
+                        {% if level.uses_shift %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-brand-50 text-brand-600 font-medium">Yes</span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
+                        <a href="{% url 'level_edit' level.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+                        <form method="POST" action="{% url 'academics_delete' 'level' level.id %}" onsubmit="return confirm('Delete {{ level.name }}?');" class="inline">
                             {% csrf_token %}
                             <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
                         </form>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No levels yet.</td></tr>
+                <tr>
+                    <td colspan="6" class="px-4 py-6 text-center text-slate-400">
+                        No levels yet.
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    <p class="mt-8 text-xs text-slate-400 text-center border-t border-slate-200 pt-4">
+        SmartSchool ERP — Academic Levels Management
+    </p>
+
 </div>
+
 {% endblock %}

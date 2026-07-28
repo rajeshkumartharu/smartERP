@@ -1,51 +1,128 @@
 {% extends "base/admin_base.html" %}
-{% block page_title %}Shifts{% endblock %}
-{% block academics_content %}
-<div class="max-w-4xl">
-    <h1 class="text-xl font-medium text-slate-800 mb-1">Shifts</h1>
-    <p class="text-sm text-slate-500 mb-6">e.g. Morning Shift, Day Shift.</p>
 
+{% block title %}Shifts · SmartSchool{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- Page Header -->
+    <h1 class="text-xl font-medium text-slate-800 mb-1">Shifts</h1>
+    <p class="text-sm text-slate-500 mb-6">
+        e.g. Morning Shift, Day Shift.
+    </p>
+
+    <!-- Add / Edit Form -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-8">
-        <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">Add shift</h2>
+        <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
+            {% if editing_shift %}Edit shift: {{ editing_shift.name }}{% else %}Add shift{% endif %}
+        </h2>
         <form method="POST" novalidate>
             {% csrf_token %}
+            {% if editing_shift %}
+                <input type="hidden" name="edit_id" value="{{ editing_shift.id }}">
+            {% endif %}
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-                {% include "academics/_field.html" with field=form.name %}
-                {% include "academics/_field.html" with field=form.start_time %}
-                {% include "academics/_field.html" with field=form.end_time %}
+                <!-- Name -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Name</label>
+                    <input type="text" name="name" required
+                           value="{{ editing_shift.name|default:'' }}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+                    {% if form.name.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Start Time -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Start Time</label>
+                    <input type="time" name="start_time"
+                           value="{{ editing_shift.start_time|time:'H:i'|default:'' }}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+                    {% if form.start_time.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.start_time.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- End Time -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">End Time</label>
+                    <input type="time" name="end_time"
+                           value="{{ editing_shift.end_time|time:'H:i'|default:'' }}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+                    {% if form.end_time.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ form.end_time.errors.0 }}</p>
+                    {% endif %}
+                </div>
             </div>
-            <button type="submit" class="py-2.5 px-5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-lg transition-colors">Add shift</button>
+
+            <div class="flex items-center gap-3">
+                <button type="submit"
+                        class="py-2.5 px-5 bg-blue-200 hover:bg-blue-600 text-black text-sm font-medium rounded-lg transition-colors">
+                    {% if editing_shift %}Update shift{% else %}Add shift{% endif %}
+                </button>
+                {% if editing_shift %}
+                    <a href="{% url 'shift_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-200 text-black">Cancel</a>
+                {% endif %}
+            </div>
         </form>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- Django messages -->
+    {% if messages %}
+    <div class="mt-4 space-y-2">
+        {% for message in messages %}
+            <div class="p-3 rounded-lg text-sm border
+                        {% if message.tags == 'success' %}bg-green-50 border-green-200 text-green-700
+                        {% elif message.tags == 'error' %}bg-red-50 border-red-200 text-red-700
+                        {% else %}bg-blue-50 border-blue-200 text-blue-700{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-6">
         <table class="w-full text-sm">
             <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                 <tr>
                     <th class="text-left px-4 py-3">Name</th>
                     <th class="text-left px-4 py-3">Start</th>
                     <th class="text-left px-4 py-3">End</th>
-                    <th class="px-4 py-3"></th>
+                    <th class="px-4 py-3 text-center">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 {% for shift in shifts %}
-                <tr class="hover:bg-slate-50">
+                <tr class="hover:bg-slate-50 {% if editing_shift and editing_shift.id == shift.id %}bg-amber-50/50{% endif %}">
                     <td class="px-4 py-3 font-medium text-slate-800">{{ shift.name }}</td>
-                    <td class="px-4 py-3 text-slate-600">{{ shift.start_time|default:"—" }}</td>
-                    <td class="px-4 py-3 text-slate-600">{{ shift.end_time|default:"—" }}</td>
-                    <td class="px-4 py-3 text-right">
-                        <form method="POST" action="{% url 'academics_delete' 'shift' shift.id %}" onsubmit="return confirm('Delete {{ shift.name }}?');">
-                            {% csrf_token %}
-                            <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
-                        </form>
+                    <td class="px-4 py-3 text-slate-600">{{ shift.start_time|time:"H:i"|default:"—" }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ shift.end_time|time:"H:i"|default:"—" }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex items-center justify-center gap-3">
+                            <a href="{% url 'shift_edit' shift.id %}" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                            <form method="POST" action="{% url 'academics_delete' 'shift' shift.id %}"
+                                  onsubmit="return confirm('Delete {{ shift.name }}?');" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No shifts yet.</td></tr>
+                <tr>
+                    <td colspan="4" class="px-4 py-6 text-center text-slate-400">No shifts yet.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    <p class="mt-8 text-xs text-slate-400 text-center border-t border-slate-200 pt-4">
+        SmartSchool ERP — Shift Management
+    </p>
+
 </div>
 {% endblock %}

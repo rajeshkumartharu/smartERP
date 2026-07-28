@@ -20,10 +20,10 @@ def teacher_dashboard(request):
             teacher=profile,
             academic_year=active_year
         ).select_related('school_class', 'section', 'subject')
-        
+
         created_assessments = Assessment.objects.filter(
             created_by=profile,
-            academic_year=active_year
+            term__academic_year=active_year   # <-- traverse through Term instead
         ).select_related('school_class', 'section', 'subject', 'term')
 
     context = {

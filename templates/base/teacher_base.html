@@ -291,42 +291,27 @@
       <span class="nav-label">Dashboard</span>
     </a>
 
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'my_classes' %}active{% endif %}">
+    <a href="{% url 'teacher_take_attendance' %}" class="nav-link {% if request.resolver_match.url_name == 'teacher_take_attendance' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
-      <span class="nav-label">My Classes</span>
+      <span class="nav-label">Take Attendance</span>
     </a>
 
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_attendance' %}active{% endif %}">
+    <a href="{% url 'teacher_attendance_history' %}" class="nav-link {% if request.resolver_match.url_name == 'teacher_attendance_history' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-      <span class="nav-label">Attendance</span>
+      <span class="nav-label">Attendance History</span>
     </a>
 
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_assignments' %}active{% endif %}">
+    <a href="{% url 'marks_entry' %}" class="nav-link {% if request.resolver_match.url_name == 'marks_entry' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
-      <span class="nav-label">Assignments / Homework</span>
+      <span class="nav-label">Marks Entry</span>
     </a>
 
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_exams' %}active{% endif %}">
+    <a href="{% url 'marks_verify' %}" class="nav-link {% if request.resolver_match.url_name == 'marks_verify' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span class="nav-label">Exams &amp; Results</span>
+      <span class="nav-label">Marks Verification</span>
     </a>
 
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}">
-      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="4" x2="8" y2="2"/><line x1="16" y1="4" x2="16" y2="2"/></svg>
-      <span class="nav-label">Timetable</span>
-    </a>
-
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_students' %}active{% endif %}">
-      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><circle cx="17" cy="8" r="3"/><path d="M17 12c2.5 0 5 1.5 5 5"/></svg>
-      <span class="nav-label">Students</span>
-    </a>
-
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_notices' %}active{% endif %}">
-      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <span class="nav-label">Notices</span>
-    </a>
-
-    <a href="" class="nav-link {% if request.resolver_match.url_name == 'teacher_profile' %}active{% endif %}">
+    <a href="{% url 'teacher_dashboard' %}" class="nav-link">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       <span class="nav-label">My Profile</span>
     </a>

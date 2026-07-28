@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError, PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -34,26 +35,31 @@ def teacher_take_attendance(request):
     assignment = get_active_class_teacher_assignment_for_teacher(teacher)
 
     if not assignment:
-        messages.error(request, "No active class teacher assignment found.")
+        messages.error(request, "No active class teacher assignment found for your profile.")
         return redirect('teacher_dashboard')
 
-    students = get_students_for_class_section(
+    students_qs = get_students_for_class_section(
         assignment.school_class,
         assignment.section
-    )
+    ).select_related('user').order_by('roll_no', 'user__first_name')
 
-    if not students.exists():
+    students = list(students_qs)
+
+    if not students:
         messages.warning(request, "No active students found in your assigned class/section.")
         return redirect('teacher_dashboard')
+
+    selected_date = timezone.localdate()
 
     if request.method == 'POST':
         form = AttendanceTakeForm(request.POST)
         if form.is_valid():
             date = form.cleaned_data['date']
+            selected_date = date
             remarks = form.cleaned_data.get('remarks', '')
 
             try:
-                attendance_data = parse_attendance_data_from_post(request.POST, students)
+                attendance_data = parse_attendance_data_from_post(request.POST, students_qs)
                 session = create_daily_attendance_session(
                     teacher=teacher,
                     assignment=assignment,
@@ -61,7 +67,7 @@ def teacher_take_attendance(request):
                     remarks=remarks,
                     attendance_data=attendance_data
                 )
-                messages.success(request, f"Attendance saved successfully for {session.date}.")
+                messages.success(request, f"Attendance successfully saved for Class {assignment.school_class.name} ({assignment.section.name}) on {session.date}.")
                 return redirect('teacher_attendance_history')
 
             except ValidationError as e:
@@ -69,22 +75,41 @@ def teacher_take_attendance(request):
             except PermissionDenied as e:
                 messages.error(request, str(e))
     else:
-        form = AttendanceTakeForm(initial={'date': timezone.localdate()})
+        date_param = request.GET.get('date')
+        if date_param:
+            try:
+                selected_date = timezone.datetime.strptime(date_param, '%Y-%m-%d').date()
+            except ValueError:
+                selected_date = timezone.localdate()
 
-    # Optional info: whether today's attendance already exists
-    today = timezone.localdate()
-    already_marked_today = AttendanceSession.objects.filter(
+        form = AttendanceTakeForm(initial={'date': selected_date})
+
+    # Check if session exists for selected date
+    existing_session = AttendanceSession.objects.filter(
         academic_year=assignment.academic_year,
         school_class=assignment.school_class,
         section=assignment.section,
-        date=today
-    ).exists()
+        date=selected_date
+    ).first()
+
+    if existing_session:
+        records_map = {rec.student_id: rec for rec in existing_session.records.all()}
+        for st in students:
+            rec = records_map.get(st.id)
+            if rec:
+                st.existing_status = rec.status
+                st.existing_remark = rec.remark or ''
+
+    already_marked_today = existing_session is not None
 
     context = {
+        'page_title': 'Take Attendance',
         'form': form,
         'assignment': assignment,
         'students': students,
+        'selected_date': selected_date,
         'already_marked_today': already_marked_today,
+        'existing_session': existing_session,
     }
     return render(request, 'attendance/teacher_take_attendance.html', context)
 
@@ -99,7 +124,7 @@ def teacher_attendance_history(request):
         messages.error(request, "No active class teacher assignment found.")
         return redirect('teacher_dashboard')
 
-    sessions = get_attendance_sessions_for_assignment(assignment)
+    sessions = get_attendance_sessions_for_assignment(assignment).select_related('academic_year', 'school_class', 'section', 'marked_by')
     filter_form = AttendanceHistoryFilterForm(request.GET or None)
 
     if filter_form.is_valid():
@@ -115,6 +140,7 @@ def teacher_attendance_history(request):
             sessions = sessions.filter(date__year=year)
 
     context = {
+        'page_title': 'Attendance History',
         'assignment': assignment,
         'sessions': sessions,
         'filter_form': filter_form,
@@ -132,7 +158,6 @@ def admin_attendance_list(request):
         .order_by('-date')
     )
 
-    # simple GET filters
     academic_year = request.GET.get('academic_year')
     school_class = request.GET.get('school_class')
     section = request.GET.get('section')
@@ -148,6 +173,7 @@ def admin_attendance_list(request):
         sessions = sessions.filter(date=date)
 
     context = {
+        'page_title': 'Admin Attendance Records',
         'sessions': sessions,
     }
     return render(request, 'attendance/admin_attendance_list.html', context)
@@ -171,6 +197,7 @@ def student_attendance_report(request):
     attendance_percentage = round((present / total) * 100, 2) if total > 0 else 0
 
     context = {
+        'page_title': 'My Attendance Report',
         'student': student,
         'records': records,
         'summary': summary,
@@ -184,8 +211,6 @@ def student_attendance_report(request):
 def parent_child_attendance_report(request):
     parent = get_object_or_404(Parent, user=request.user)
 
-    # Adjust relation according to your project:
-    # Example assumes Parent has related students via parent.students.all()
     children = getattr(parent, 'students', None)
     if children is None:
         children = Student.objects.filter(parent=parent)
@@ -197,7 +222,6 @@ def parent_child_attendance_report(request):
 
     if selected_child_id:
         selected_child = get_object_or_404(Student, pk=selected_child_id)
-        # Security check: ensure selected child belongs to parent
         if hasattr(children, 'filter'):
             if not children.filter(pk=selected_child.pk).exists():
                 messages.error(request, "You are not allowed to view this student.")
@@ -229,6 +253,7 @@ def parent_child_attendance_report(request):
         attendance_percentage = round((present / total) * 100, 2) if total > 0 else 0
 
     context = {
+        'page_title': 'Child Attendance Report',
         'parent': parent,
         'children': children,
         'selected_child': selected_child,

@@ -1,51 +1,242 @@
 {% extends "base/teacher_base.html" %}
+{% load static %}
 
 {% block title %}Teacher Dashboard — SmartSchool{% endblock %}
 
+{% block breadcrumb %}Teacher Dashboard{% endblock %}
+
 {% block content %}
+<div class="space-y-6">
+
+  <!-- =====================================================
+       1. PAGE HEADER & WELCOME CARD
+       ===================================================== -->
+  <div class="page-head flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-6">
+    <div>
+      <h1 class="serif text-2xl sm:text-3xl font-bold text-slate-900">
+        Welcome back, {{ request.user.get_full_name|default:request.user.username }}!
+      </h1>
+      <p class="desc text-xs sm:text-sm text-slate-500 mt-1">
+        Overview of your assigned classes, subjects, created assessments, and teaching profile.
+      </p>
+    </div>
+    <div class="term-tag">
+      <span class="dot"></span>
+      <span>AY {{ active_year.name|default:"2025 / 2026" }}</span>
+    </div>
+  </div>
+
+  <!-- Django Messages Alert -->
   {% if messages %}
     {% for m in messages %}
-      <div class="alert alert-{{ m.tags }} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      <div class="mb-4 rounded-xl p-4 text-xs font-semibold border {% if m.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-700{% else %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %} flex items-center justify-between">
+        <span>{{ m }}</span>
+        <button type="button" class="text-slate-400 hover:text-slate-600" onclick="this.parentElement.remove()">✕</button>
+      </div>
     {% endfor %}
   {% endif %}
 
-  <h4 class="fw-bold mb-4">Teacher Dashboard</h4>
+  <!-- =====================================================
+       2. STAT SUMMARY GRID
+       ===================================================== -->
+  <div class="stat-grid">
 
-  <div class="d-flex flex-wrap gap-2 mb-4">
-    <a href="" class="btn btn-success btn-sm"><i class="bi bi-check2-square me-1"></i>Mark Attendance</a>
-    <a href="" class="btn btn-outline-success btn-sm"><i class="bi bi-clock-history me-1"></i>History</a>
-    <a href="" class="btn btn-outline-success btn-sm"><i class="bi bi-bar-chart me-1"></i>Summary</a>
+    <!-- Assigned Classes Stat -->
+    <div class="stat-card" style="--accent: var(--gold); --accent-bg: var(--gold-soft); --accent-ink: #8A6B12;">
+      <div class="flex items-center justify-between">
+        <div class="s-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+        </div>
+        <span class="pill pill-success">Active</span>
+      </div>
+      <div class="s-value">{{ assigned_classes|length|default:0 }}</div>
+      <div class="s-label">Assigned Subject Sections</div>
+    </div>
+
+    <!-- Assessments Stat -->
+    <div class="stat-card" style="--accent: #3F7D58; --accent-bg: #E7F1EA; --accent-ink: #2D5B3F;">
+      <div class="flex items-center justify-between">
+        <div class="s-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        </div>
+        <span class="pill pill-warn">This Term</span>
+      </div>
+      <div class="s-value">{{ created_assessments|length|default:0 }}</div>
+      <div class="s-label">Created Assessments</div>
+    </div>
+
+    <!-- Primary Subject Stat -->
+    <div class="stat-card" style="--accent: #233457; --accent-bg: #E2E8F0; --accent-ink: #1B2A4A;">
+      <div class="flex items-center justify-between">
+        <div class="s-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+      </div>
+      <div class="s-value text-lg line-clamp-1 mt-3" style="font-size: 20px;">{{ profile.subject|default:"General" }}</div>
+      <div class="s-label">Primary Teaching Subject</div>
+    </div>
+
+    <!-- Experience Stat -->
+    <div class="stat-card" style="--accent: #C1502E; --accent-bg: #F8E9E2; --accent-ink: #93381E;">
+      <div class="flex items-center justify-between">
+        <div class="s-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+      </div>
+      <div class="s-value">{{ profile.experience_years|default:0 }} <span class="text-xs text-slate-400 font-sans font-normal">Years</span></div>
+      <div class="s-label">Teaching Experience</div>
+    </div>
+
   </div>
 
-  {% if profile %}
-  <div class="row g-4">
-    <div class="col-md-4">
-      <div class="card shadow-sm text-center p-4">
-        {% if profile.profile_image %}
-          <img src="{{ profile.profile_image.url }}" class="rounded-circle mx-auto mb-3" width="100" height="100" style="object-fit:cover;" />
-        {% else %}
-          <i class="bi bi-person-circle text-secondary" style="font-size:5rem;"></i>
-        {% endif %}
-        <h5 class="fw-bold">{{ request.user.get_full_name }}</h5>
-        <span class="badge bg-success">{{ profile.subject }}</span>
+  <!-- =====================================================
+       3. PROFILE & ASSIGNED CLASSES MAIN CONTENT GRID
+       ===================================================== -->
+  <div class="grid-2">
+
+    <!-- Left Column: Assigned Classes & Assessments -->
+    <div class="space-y-6">
+
+      <!-- Assigned Subject Classes Panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Assigned Classes &amp; Subjects</h3>
+          <span class="text-xs font-semibold text-slate-400">{{ assigned_classes|length }} Section(s)</span>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Section</th>
+                <th>Subject</th>
+                <th>Academic Year</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for assign in assigned_classes %}
+              <tr>
+                <td class="font-bold text-slate-900">Class {{ assign.school_class.name }}</td>
+                <td><span class="mono px-2 py-0.5 rounded bg-slate-100 font-semibold text-xs">{{ assign.section.name }}</span></td>
+                <td class="font-medium text-slate-800">{{ assign.subject.name }}</td>
+                <td class="text-xs text-slate-500">{{ assign.academic_year.name }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="py-8 text-center text-slate-400 text-xs font-medium">
+                  No assigned classes for the current academic year.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
-    <div class="col-md-8">
-      <div class="card shadow-sm p-4">
-        <h6 class="fw-bold mb-3">Profile Details</h6>
-        <table class="table table-sm">
-          <tr><th>Teacher ID</th><td>{{ profile.teacher_id }}</td></tr>
-          <tr><th>Qualification</th><td>{{ profile.get_qualification_display }}</td></tr>
-          <tr><th>Subject</th><td>{{ profile.subject }}</td></tr>
-          <tr><th>Experience</th><td>{{ profile.experience_years }} year(s)</td></tr>
-          <tr><th>Teaching Level</th><td>{{ profile.get_teaching_level_display }}</td></tr>
-          <tr><th>Joining Date</th><td>{{ profile.joining_date }}</td></tr>
-          <tr><th>Status</th><td><span class="badge bg-success">{{ profile.status }}</span></td></tr>
-        </table>
+
+      <!-- Created Assessments Panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Recent Created Assessments</h3>
+          <span class="text-xs font-semibold text-slate-400">{{ created_assessments|length }} Assessment(s)</span>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Assessment Name</th>
+                <th>Class / Section</th>
+                <th>Subject</th>
+                <th>Term</th>
+                <th>Max Marks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for asm in created_assessments %}
+              <tr>
+                <td class="font-bold text-slate-900">{{ asm.name }}</td>
+                <td class="text-xs font-semibold text-slate-700">Class {{ asm.school_class.name }} ({{ asm.section.name }})</td>
+                <td class="text-xs text-slate-800">{{ asm.subject.name }}</td>
+                <td class="text-xs text-slate-500">{{ asm.term.name }}</td>
+                <td class="mono font-bold text-indigo-700 text-xs">{{ asm.max_marks }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="py-8 text-center text-slate-400 text-xs font-medium">
+                  No assessments created yet for this term.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
+
     </div>
+
+    <!-- Right Column: Teacher Profile Card -->
+    <div>
+      {% if profile %}
+      <div class="panel space-y-6">
+        <div class="text-center pb-5 border-b border-slate-100">
+          {% if profile.profile_image %}
+            <img src="{{ profile.profile_image.url }}" class="rounded-full mx-auto mb-3 h-24 w-24 object-cover ring-4 ring-amber-100 shadow-md" alt="{{ request.user.get_full_name }}" />
+          {% else %}
+            <div class="mx-auto mb-3 h-20 w-20 rounded-full bg-slate-800 text-amber-300 flex items-center justify-center font-bold text-2xl serif shadow-md ring-4 ring-amber-100">
+              {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+            </div>
+          {% endif %}
+          <h2 class="serif text-lg font-bold text-slate-900">{{ request.user.get_full_name|default:request.user.username }}</h2>
+          <span class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+            {{ profile.subject|default:"Faculty Teacher" }}
+          </span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <h4 class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Faculty Specification</h4>
+          
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-500 font-medium">Teacher ID</span>
+            <span class="mono font-bold text-slate-800">{{ profile.teacher_id }}</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-500 font-medium">Qualification</span>
+            <span class="font-semibold text-slate-800">{{ profile.get_qualification_display|default:profile.qualification }}</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-500 font-medium">Teaching Level</span>
+            <span class="font-semibold text-slate-800">{{ profile.get_teaching_level_display|default:"Secondary" }}</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-500 font-medium">Experience</span>
+            <span class="font-semibold text-slate-800">{{ profile.experience_years }} Year(s)</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-500 font-medium">Joining Date</span>
+            <span class="font-semibold text-slate-800">{{ profile.joining_date|date:"M d, Y"|default:"N/A" }}</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5">
+            <span class="text-slate-500 font-medium">Account Status</span>
+            <span class="pill pill-success uppercase text-[10px]">{{ profile.status|default:"Active" }}</span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="panel text-center py-8">
+        <p class="text-xs font-semibold text-amber-700 bg-amber-50 p-4 rounded-xl border border-amber-200">
+          Teacher profile record not found. Please contact your system administrator.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
   </div>
-  {% else %}
-  <div class="alert alert-warning">Profile not found. Please contact the administrator.</div>
-  {% endif %}
+
+</div>
 {% endblock %}

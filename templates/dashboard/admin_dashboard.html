@@ -1,679 +1,857 @@
 {% extends "base/admin_base.html" %}
 {% load static %}
 
+{% block extra_head %}
+<!-- Alpine.js for live clock & interactive UI tabs -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+{% endblock %}
+
 {% block content %}
-<div class="px-4 sm:px-6 lg:px-8 py-6 w-full max-w-9xl mx-auto">
+<div
+  x-data="{
+    now: new Date(),
+    init() {
+      setInterval(() => { this.now = new Date() }, 1000)
+    },
+    get dateStr() {
+      return this.now.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })
+    },
+    get timeStr() {
+      return this.now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    }
+  }"
+  class="max-w-7xl mx-auto space-y-8 pb-16 transition-all duration-300 font-sans"
+>
 
-    <!-- ============================================= -->
-    <!-- 1. EXECUTIVE WELCOME – Glassmorphism Hero     -->
-    <!-- ============================================= -->
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 p-8 mb-8 shadow-xl">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between">
+  <!-- =====================================================
+       1. WELCOME HERO HEADER & BREADCRUMB
+       ===================================================== -->
+  <div class="space-y-4">
+    <!-- Breadcrumb Navigation -->
+    <nav class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
+      <a href="{% url 'admin_dashboard' %}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors flex items-center gap-1">
+        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+        Home
+      </a>
+      <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+      <span class="text-slate-800 dark:text-slate-200 font-bold">Admin Dashboard</span>
+    </nav>
+
+    <!-- Premium Glassmorphism Welcome Hero Card -->
+    <div class="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl shadow-indigo-950/20 dark:border-slate-800 dark:shadow-none transition-all duration-300">
+      <!-- Ambient Glow Blobs -->
+      <div class="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 left-1/3 h-72 w-72 rounded-full bg-purple-500/20 blur-3xl"></div>
+
+      <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <!-- User Greeting -->
+        <div class="flex items-start gap-4 sm:items-center">
+          <div class="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 text-white font-extrabold text-2xl shadow-lg shadow-indigo-500/40 ring-4 ring-white/10">
+            {{ request.user.first_name|slice:":1"|default:request.user.username|slice:":1"|upper }}
+            <span class="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full border-2 border-slate-900 bg-emerald-400" title="System Active"></span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Welcome back, {{ request.user.get_full_name|default:request.user.username }}!
+              </h1>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-300 backdrop-blur-md border border-indigo-400/30">
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                System Administrator
+              </span>
+            </div>
+            <p class="mt-1 text-sm text-slate-300">
+              Whole-school student performance status, attendance analytics, and dynamic academic calendar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Date & Time Card -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-md shadow-inner">
+            <svg class="h-5 w-5 text-indigo-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2" /><circle cx="12" cy="12" r="9" />
+            </svg>
+            <div class="flex flex-col">
+              <span class="text-xs font-medium text-slate-300" x-text="dateStr">Loading...</span>
+              <span class="text-sm font-bold tabular-nums tracking-wide text-white" x-text="timeStr">--:--:--</span>
+            </div>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-md text-xs font-semibold text-slate-200">
+            <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.44 60.44 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347" />
+            </svg>
+            <span>AY {{ academic_year|default:"2025 / 2026" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       2. KPI METRIC STAT CARDS
+       ===================================================== -->
+  <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
+    <!-- Total Students -->
+    <div class="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-indigo-500/40 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-slate-800 dark:bg-slate-900/90">
+      <div class="flex items-center justify-between">
+        <div class="flex h-13 w-13 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform duration-300 shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.44 60.44 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443" />
+          </svg>
+        </div>
+        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+          +4.6%
+        </span>
+      </div>
+      <div class="mt-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Students</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_students|default:0 }}</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Enrolled active students</p>
+      </div>
+    </div>
+
+    <!-- Total Teachers -->
+    <div class="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-sky-500/40 hover:shadow-xl hover:shadow-sky-500/10 dark:border-slate-800 dark:bg-slate-900/90">
+      <div class="flex items-center justify-between">
+        <div class="flex h-13 w-13 items-center justify-center rounded-2xl bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 group-hover:scale-110 transition-transform duration-300 shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21c-2.676 0-5.216-.584-7.499-1.632Z" />
+          </svg>
+        </div>
+        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+          +1.2%
+        </span>
+      </div>
+      <div class="mt-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Teachers</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_teachers|default:0 }}</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Active faculty staff</p>
+      </div>
+    </div>
+
+    <!-- Total Parents -->
+    <div class="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-500/40 hover:shadow-xl hover:shadow-amber-500/10 dark:border-slate-800 dark:bg-slate-900/90">
+      <div class="flex items-center justify-between">
+        <div class="flex h-13 w-13 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-300 shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+          </svg>
+        </div>
+        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+          +2.8%
+        </span>
+      </div>
+      <div class="mt-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Parents</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_parents|default:0 }}</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Registered guardians</p>
+      </div>
+    </div>
+
+    <!-- Total Classes -->
+    <div class="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-purple-500/40 hover:shadow-xl hover:shadow-purple-500/10 dark:border-slate-800 dark:bg-slate-900/90">
+      <div class="flex items-center justify-between">
+        <div class="flex h-13 w-13 items-center justify-center rounded-2xl bg-purple-50 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform duration-300 shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+          </svg>
+        </div>
+        <span class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          Active
+        </span>
+      </div>
+      <div class="mt-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Classes</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_classes|default:0 }}</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">School class sections</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       3. REAL-TIME WHOLE-STUDENT PERFORMANCE STATUS GRAPH
+       ===================================================== -->
+  <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 sm:p-8 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-6 transition-all duration-300">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+      <div>
+        <h2 class="text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <span class="h-3 w-3 rounded-full bg-indigo-500"></span>
+          Real-Time Whole-Student Performance Status
+        </h2>
+        <p class="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Overall academic &amp; attendance rule-based evaluation classification for the entire student body</p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+        Whole School Scope
+      </span>
+    </div>
+
+    <!-- Performance Content Grid -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 items-center">
+      <!-- Whole School Performance Chart (2 cols) -->
+      <div class="lg:col-span-2 relative h-72 w-full">
+        <canvas id="performanceStatusChart" aria-label="Real-time whole student performance status chart" role="img"></canvas>
+      </div>
+
+      <!-- Whole School Summary Counters (1 col) -->
+      <div class="space-y-3 bg-slate-50/70 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800/70">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">School-Wide Classification</h3>
+
+        <!-- Excellent -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="h-3 w-3 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Excellent</span>
+          </div>
+          <span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ excellent_students|default:0 }}</span>
+        </div>
+
+        <!-- Good -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="h-3 w-3 rounded-full bg-sky-500"></span>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Good</span>
+          </div>
+          <span class="text-base font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">{{ good_students|default:0 }}</span>
+        </div>
+
+        <!-- Average -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="h-3 w-3 rounded-full bg-amber-500"></span>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Average</span>
+          </div>
+          <span class="text-base font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">{{ average_students|default:0 }}</span>
+        </div>
+
+        <!-- At Risk -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="h-3 w-3 rounded-full bg-rose-500 animate-pulse"></span>
+            <span class="text-xs font-bold text-rose-700 dark:text-rose-300">At Risk</span>
+          </div>
+          <span class="text-base font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">{{ risk_students|default:0 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       4. ATTENDANCE ANALYTICS SECTION (WHOLE-SCHOOL & CLASS BREAKDOWN)
+       ===================================================== -->
+  <div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <span class="h-3 w-3 rounded-full bg-sky-500"></span>
+          Attendance Analytics &amp; Class Comparison
+        </h2>
+        <p class="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Whole-school attendance metrics and class compliance breakdown</p>
+      </div>
+
+      <div class="flex items-center gap-3 bg-white dark:bg-slate-900 px-4 py-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
+          Overall School Attendance Rate: {{ attendance_percentage|default:0 }}%
+        </span>
+      </div>
+    </div>
+
+    <!-- Attendance Grid -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      
+      <!-- Main Monthly Trend & Class Wise Charts (Left 2 cols) -->
+      <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Monthly Trend Chart -->
+        <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+          <div class="flex items-center justify-between">
             <div>
-                <div class="flex items-center gap-2 text-indigo-100 text-sm">
-                    <span class="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">🎯 Live</span>
-                    <span class="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">{{ current_academic_year }}</span>
-                    <span class="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">{{ current_semester }}</span>
-                </div>
-                <h1 class="text-3xl md:text-4xl font-bold text-white mt-3">
-                    Good {{ greeting }}, {{ request.user.get_full_name|default:"Admin" }}
-                </h1>
-                <p class="text-indigo-100 text-lg mt-1 flex items-center gap-2">
-                    <span>🏫</span> {{ school_name }} · {{ current_session }}
-                </p>
-                <div class="mt-3 flex flex-wrap gap-4 text-sm text-indigo-200">
-                    <span>📅 {{ current_date|date:"l, d M Y" }}</span>
-                    <span>🕒 {{ current_time|time:"h:i A" }}</span>
-                </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Monthly Attendance Trend</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">12-Month whole-school attendance trajectory</p>
             </div>
-            <div class="mt-4 md:mt-0 flex items-center gap-3">
-                <div class="bg-white/20 backdrop-blur-md rounded-xl px-5 py-3 text-white text-center">
-                    <p class="text-xs uppercase tracking-wider opacity-80">Today’s Attendance</p>
-                    <p class="text-2xl font-bold">{{ attendance_percentage }}%</p>
-                </div>
-                <div class="bg-white/20 backdrop-blur-md rounded-xl px-5 py-3 text-white text-center">
-                    <p class="text-xs uppercase tracking-wider opacity-80">Pending</p>
-                    <p class="text-2xl font-bold">{{ pending_attendance }}</p>
-                </div>
-            </div>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="attendanceTrendChart" aria-label="Monthly attendance trend chart" role="img"></canvas>
+          </div>
         </div>
-        <!-- Decorative blobs -->
-        <div class="absolute top-0 right-0 w-72 h-72 bg-white opacity-10 rounded-full -translate-y-1/2 translate-x-1/3"></div>
-        <div class="absolute bottom-0 left-0 w-64 h-64 bg-white opacity-10 rounded-full translate-y-1/2 -translate-x-1/3"></div>
+
+        <!-- Class-Wise Attendance Rate Comparison Chart -->
+        <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Class-Wise Attendance Comparison (%)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Class level attendance compliance comparison</p>
+            </div>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="classWiseAttendanceChart" aria-label="Class wise attendance rate chart" role="img"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Side Whole School Attendance Summary (Right 1 col) -->
+      <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 flex flex-col justify-between space-y-6">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Today's Attendance Breakdown</h3>
+            <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Whole School</span>
+          </div>
+          
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <!-- Total Present -->
+            <div class="rounded-2xl border border-emerald-200/70 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 text-center">
+              <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/70 text-emerald-600 dark:text-emerald-300 font-bold">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+              </div>
+              <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Present</p>
+              <p class="mt-0.5 text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{{ today_present|default:0 }}</p>
+            </div>
+
+            <!-- Total Absent -->
+            <div class="rounded-2xl border border-rose-200/70 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/30 p-4 text-center">
+              <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-900/70 text-rose-600 dark:text-rose-300 font-bold">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+              </div>
+              <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Absent</p>
+              <p class="mt-0.5 text-2xl font-black text-rose-600 dark:text-rose-400 tabular-nums">{{ today_absent|default:0 }}</p>
+            </div>
+
+            <!-- Total Late -->
+            <div class="rounded-2xl border border-amber-200/70 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 p-4 text-center">
+              <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/70 text-amber-600 dark:text-amber-300 font-bold">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2" /><circle cx="12" cy="12" r="9" /></svg>
+              </div>
+              <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Late</p>
+              <p class="mt-0.5 text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">{{ today_late|default:0 }}</p>
+            </div>
+
+            <!-- Total Leave -->
+            <div class="rounded-2xl border border-sky-200/70 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/30 p-4 text-center">
+              <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 dark:bg-sky-900/70 text-sky-600 dark:text-sky-300 font-bold">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5" /></svg>
+              </div>
+              <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Leave</p>
+              <p class="mt-0.5 text-2xl font-black text-sky-600 dark:text-sky-400 tabular-nums">{{ today_leave|default:0 }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attendance Breakdown Ratio Doughnut -->
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <p class="text-xs font-bold text-slate-700 dark:text-slate-300">Today's Distribution Ratio</p>
+          <div class="relative h-44 w-full">
+            <canvas id="attendanceDistributionChart" aria-label="Attendance distribution ratio chart" role="img"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       5. RECENT ACTIVITY & ANNOUNCEMENT PANEL
+       ===================================================== -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+    <!-- Recent Student Registrations Table (2 Cols) -->
+    <div class="lg:col-span-2 rounded-3xl border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Recent Student Registrations</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Latest students admitted into the system</p>
+        </div>
+        <a href="{% url 'student_list' %}" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">View All Directory &rarr;</a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <th scope="col" class="px-6 py-3.5">Student ID</th>
+              <th scope="col" class="px-6 py-3.5">Name</th>
+              <th scope="col" class="px-6 py-3.5">Class</th>
+              <th scope="col" class="px-6 py-3.5">Admission Date</th>
+              <th scope="col" class="px-6 py-3.5">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for student in recent_students %}
+            <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+              <td class="px-6 py-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">{{ student.student_id }}</td>
+              <td class="px-6 py-4 font-medium text-slate-900 dark:text-white">{{ student.name }}</td>
+              <td class="px-6 py-4 text-slate-600 dark:text-slate-400">{{ student.class_name }}</td>
+              <td class="px-6 py-4 text-xs text-slate-500 dark:text-slate-400">{{ student.admission_date|date:"M d, Y" }}</td>
+              <td class="px-6 py-4">
+                {% if student.status == "Active" %}
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/50">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Active
+                </span>
+                {% elif student.status == "Pending" %}
+                <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/50">
+                  <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Pending
+                </span>
+                {% else %}
+                <span class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {{ student.status|default:"Registered" }}
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="px-6 py-12 text-center">
+                <div class="flex flex-col items-center justify-center">
+                  <svg class="h-10 w-10 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" /></svg>
+                  <p class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">No recent student registrations</p>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- ============================================= -->
-    <!-- 2. KPI CARDS – Premium Tiles with Icons       -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 mb-8">
-        <!-- Card macro for consistency -->
-        {% with items="total_students,total_teachers,total_parents,total_classes,total_sections,total_subjects,total_academic_years,total_active_users" %}
-        {% with labels="Students,Teachers,Parents,Classes,Sections,Subjects,Acad.Years,Active Users" %}
-        {% with colors="blue,green,purple,yellow,indigo,red,teal,pink" %}
-        {% for item in items.split %}
-        <div class="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 p-5 border border-gray-100 hover:border-indigo-200 relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-{{ colors.split|slice:forloop.counter0|first }}-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">{{ labels.split|slice:forloop.counter0|first }}</span>
-                    <div class="w-8 h-8 rounded-full bg-{{ colors.split|slice:forloop.counter0|first }}-100 flex items-center justify-center text-{{ colors.split|slice:forloop.counter0|first }}-600 group-hover:scale-110 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <!-- Icon varies, but we use a generic one for brevity; you can map specific icons -->
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    </div>
-                </div>
-                <p class="text-2xl font-bold text-gray-800 mt-2">{{ var|default:0 }}</p>
-                <div class="flex items-center mt-1 text-xs text-green-500">
-                    <span>↑ 12%</span>
-                    <span class="text-gray-400 ml-1">vs last month</span>
-                </div>
-            </div>
+    <!-- Announcement & Notice Board (1 Col) -->
+    <div class="rounded-3xl border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Announcements &amp; Notices</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Broadcasts &amp; admin alerts</p>
         </div>
+        <span class="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">Latest</span>
+      </div>
+
+      <ul class="divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto flex-1 max-h-[360px]">
+        {% for notice in recent_notices %}
+        <li class="p-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="text-sm font-semibold text-slate-900 dark:text-white line-clamp-1">{{ notice.title }}</h4>
+            {% if notice.priority == "High" %}
+            <span class="shrink-0 rounded-full bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400 border border-rose-200/50 dark:border-rose-800/50">High</span>
+            {% elif notice.priority == "Medium" %}
+            <span class="shrink-0 rounded-full bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/50">Medium</span>
+            {% else %}
+            <span class="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">{{ notice.priority|default:"Normal" }}</span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-slate-400 dark:text-slate-500">{{ notice.created_at|date:"M d, Y" }}</p>
+        </li>
+        {% empty %}
+        <li class="p-8 text-center my-auto">
+          <svg class="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" /></svg>
+          <p class="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">No active announcements</p>
+        </li>
         {% endfor %}
-        {% endwith %}
-        {% endwith %}
-        {% endwith %}
+      </ul>
     </div>
 
-    <!-- Today's Attendance Breakdown -->
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 border border-gray-100">
-            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">✅</div>
-            <div><p class="text-xs text-gray-400">Present</p><p class="text-xl font-bold text-gray-800">{{ today_present }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 border border-gray-100">
-            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600">❌</div>
-            <div><p class="text-xs text-gray-400">Absent</p><p class="text-xl font-bold text-gray-800">{{ today_absent }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 border border-gray-100">
-            <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600">⏰</div>
-            <div><p class="text-xs text-gray-400">Late</p><p class="text-xl font-bold text-gray-800">{{ today_late }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 border border-gray-100">
-            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">🏠</div>
-            <div><p class="text-xs text-gray-400">Leave</p><p class="text-xl font-bold text-gray-800">{{ today_leave }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 border border-gray-100">
-            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">⏳</div>
-            <div><p class="text-xs text-gray-400">Pending</p><p class="text-xl font-bold text-gray-800">{{ pending_attendance }}</p></div>
-        </div>
+  </div>
+
+  <!-- =====================================================
+       6. PYTHON-DRIVEN ACADEMIC CALENDAR (SMOOTH RELOAD & MONTH/YEAR SELECTORS)
+       ===================================================== -->
+  <div id="calendar-section" class="grid grid-cols-1 gap-6 lg:grid-cols-3 scroll-mt-24">
+    <!-- Python Academic Calendar Card -->
+    <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <svg class="h-5 w-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5" /></svg>
+          Academic Calendar
+        </h3>
+        
+        <!-- Month & Year Select Form with Anchored Reload -->
+        <form method="GET" action="#calendar-section" class="flex items-center gap-1.5">
+          <!-- Prev Month Arrow Link -->
+          <a href="?month={{ prev_month }}&year={{ prev_year }}#calendar-section" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 transition-colors shadow-xs" title="Previous Month">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </a>
+
+          <!-- Month Selector -->
+          <select name="month" onchange="this.form.submit()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            {% for m in months_options %}
+            <option value="{{ m.value }}" {% if cal_month == m.value %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+          </select>
+
+          <!-- Year Selector -->
+          <select name="year" onchange="this.form.submit()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            {% for y in years_options %}
+            <option value="{{ y }}" {% if cal_year == y %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+
+          <!-- Next Month Arrow Link -->
+          <a href="?month={{ next_month }}&year={{ next_year }}#calendar-section" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 transition-colors shadow-xs" title="Next Month">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </a>
+        </form>
+      </div>
+
+      <!-- Days Header -->
+      <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+        <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+      </div>
+
+      <!-- Python Generated Calendar Grid -->
+      <div class="grid grid-cols-7 text-center text-xs gap-y-2 text-slate-700 dark:text-slate-300">
+        {% for week in calendar_weeks %}
+          {% for d in week %}
+            {% if not d.is_current_month %}
+              <div class="text-slate-300 dark:text-slate-700 py-1.5 opacity-60">{{ d.day }}</div>
+            {% elif d.is_today %}
+              <div class="py-1.5 bg-indigo-600 text-white font-black rounded-xl shadow-md shadow-indigo-500/30 cursor-pointer relative">
+                <span>{{ d.day }}</span>
+                {% if d.has_event %}<span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-amber-300"></span>{% endif %}
+              </div>
+            {% else %}
+              <div class="py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer relative font-semibold">
+                <span>{{ d.day }}</span>
+                {% if d.has_event %}<span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-{{ d.event_color }}-500"></span>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
     </div>
 
-    <!-- ============================================= -->
-    <!-- 3. REAL-TIME STUDENT STATUS – Glass Cards     -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Real-Time Student Status
-        </h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-5 border border-green-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-green-700">🌟 Excellent</span><span class="text-2xl font-bold text-green-800">{{ excellent_students|length }}</span></div>
-                <div class="w-full bg-green-200 h-1.5 rounded-full mt-2"><div class="bg-green-600 h-1.5 rounded-full" style="width:70%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl p-5 border border-blue-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-blue-700">👍 Good</span><span class="text-2xl font-bold text-blue-800">{{ good_students|length }}</span></div>
-                <div class="w-full bg-blue-200 h-1.5 rounded-full mt-2"><div class="bg-blue-600 h-1.5 rounded-full" style="width:50%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-2xl p-5 border border-yellow-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-yellow-700">📊 Average</span><span class="text-2xl font-bold text-yellow-800">{{ average_students|length }}</span></div>
-                <div class="w-full bg-yellow-200 h-1.5 rounded-full mt-2"><div class="bg-yellow-600 h-1.5 rounded-full" style="width:30%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-5 border border-orange-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-orange-700">⚠️ At Risk</span><span class="text-2xl font-bold text-orange-800">{{ at_risk_students|length }}</span></div>
-                <div class="w-full bg-orange-200 h-1.5 rounded-full mt-2"><div class="bg-orange-600 h-1.5 rounded-full" style="width:20%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-red-50 to-rose-50 rounded-2xl p-5 border border-red-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-red-700">🚨 Critical</span><span class="text-2xl font-bold text-red-800">{{ critical_students|length }}</span></div>
-                <div class="w-full bg-red-200 h-1.5 rounded-full mt-2"><div class="bg-red-600 h-1.5 rounded-full" style="width:10%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-purple-50 to-violet-50 rounded-2xl p-5 border border-purple-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-purple-700">📉 Below 75% Att.</span><span class="text-2xl font-bold text-purple-800">{{ below_attendance|length }}</span></div>
-                <div class="w-full bg-purple-200 h-1.5 rounded-full mt-2"><div class="bg-purple-600 h-1.5 rounded-full" style="width:40%"></div></div>
-            </div>
-            <div class="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-5 border border-indigo-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-indigo-700">📉 Declining</span><span class="text-2xl font-bold text-indigo-800">{{ declining_performance|length }}</span></div>
-            </div>
-            <div class="bg-gradient-to-br from-pink-50 to-rose-50 rounded-2xl p-5 border border-pink-200 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between"><span class="text-sm font-medium text-pink-700">🧑‍🏫 Needs Counselling</span><span class="text-2xl font-bold text-pink-800">{{ requiring_counselling|length }}</span></div>
-            </div>
+    <!-- Tabbed Events Schedule -->
+    <div
+      x-data="{ tab: 'exams' }"
+      class="lg:col-span-2 rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 flex flex-col justify-between"
+    >
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Academic Events &amp; Exam Schedule</h3>
+          <div class="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold" role="tablist">
+            <button type="button" role="tab" :aria-selected="tab === 'exams'" @click="tab = 'exams'" :class="tab === 'exams' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" class="rounded-lg px-3 py-1.5 transition">Exams</button>
+            <button type="button" role="tab" :aria-selected="tab === 'meetings'" @click="tab = 'meetings'" :class="tab === 'meetings' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" class="rounded-lg px-3 py-1.5 transition">Meetings</button>
+            <button type="button" role="tab" :aria-selected="tab === 'holidays'" @click="tab = 'holidays'" :class="tab === 'holidays' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" class="rounded-lg px-3 py-1.5 transition">Holidays</button>
+            <button type="button" role="tab" :aria-selected="tab === 'assignments'" @click="tab = 'assignments'" :class="tab === 'assignments' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" class="rounded-lg px-3 py-1.5 transition">Assignments</button>
+          </div>
         </div>
+
+        <div class="mt-4" x-show="tab === 'exams'">
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for event in upcoming_exams %}
+            <li class="flex items-center justify-between py-3 text-sm">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ event.title }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">{{ event.date|date:"M d, Y" }}</span>
+            </li>
+            {% empty %}
+            <li class="py-8 text-center">
+              <p class="text-xs font-medium text-slate-400 dark:text-slate-500">No upcoming examinations scheduled</p>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="mt-4" x-show="tab === 'meetings'" x-cloak>
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for event in upcoming_meetings %}
+            <li class="flex items-center justify-between py-3 text-sm">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ event.title }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">{{ event.date|date:"M d, Y" }}</span>
+            </li>
+            {% empty %}
+            <li class="py-8 text-center">
+              <p class="text-xs font-medium text-slate-400 dark:text-slate-500">No upcoming meetings scheduled</p>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="mt-4" x-show="tab === 'holidays'" x-cloak>
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for event in upcoming_holidays %}
+            <li class="flex items-center justify-between py-3 text-sm">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ event.title }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">{{ event.date|date:"M d, Y" }}</span>
+            </li>
+            {% empty %}
+            <li class="py-8 text-center">
+              <p class="text-xs font-medium text-slate-400 dark:text-slate-500">No upcoming holidays scheduled</p>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="mt-4" x-show="tab === 'assignments'" x-cloak>
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for event in upcoming_assignments %}
+            <li class="flex items-center justify-between py-3 text-sm">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ event.title }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">{{ event.date|date:"M d, Y" }}</span>
+            </li>
+            {% empty %}
+            <li class="py-8 text-center">
+              <p class="text-xs font-medium text-slate-400 dark:text-slate-500">No pending assignments</p>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       7. DEMOGRAPHIC & CLASS ENROLLMENT CHARTS
+       ===================================================== -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <!-- Students by Class Bar Chart (2 cols) -->
+    <div class="lg:col-span-2 rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Total Student Enrollment by Class</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Class size distribution across school levels</p>
+      </div>
+      <div class="relative h-64 w-full">
+        <canvas id="classDistributionChart" aria-label="Students by class bar chart" role="img"></canvas>
+      </div>
     </div>
 
-    <!-- ============================================= -->
-    <!-- 4. ACADEMIC PERFORMANCE CHARTS                -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Top Performing Classes</h3>
-            <canvas id="topClassesChart" height="180"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Grade Distribution</h3>
-            <canvas id="gradeDistributionChart" height="180"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Exam Performance Trend</h3>
-            <canvas id="examTrendChart" height="180"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Subject-wise Performance</h3>
-            <canvas id="subjectPerformanceChart" height="180"></canvas>
-        </div>
+    <!-- Gender Breakdown Pie Chart (1 col) -->
+    <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Gender Demographics</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Male / Female / Other ratio</p>
+      </div>
+      <div class="relative h-56 w-full">
+        <canvas id="genderDistributionChart" aria-label="Gender distribution chart" role="img"></canvas>
+      </div>
     </div>
-
-    <!-- ============================================= -->
-    <!-- 5. ATTENDANCE ANALYTICS CHARTS               -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Attendance Trend (30 days)</h3>
-            <canvas id="attendanceTrendChart" height="180"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Class-wise Attendance</h3>
-            <canvas id="classAttendanceChart" height="180"></canvas>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 6. ADMISSION ANALYTICS                        -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition">
-            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-2">Monthly Admissions</h3>
-            <canvas id="admissionTrendChart" height="180"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition flex items-center justify-center">
-            <div class="text-center">
-                <p class="text-sm text-gray-500">Student Growth</p>
-                <p class="text-3xl font-bold text-indigo-600">+24%</p>
-                <p class="text-xs text-gray-400">vs last academic year</p>
-                <div class="mt-4 flex items-center gap-2 justify-center">
-                    <span class="inline-block w-3 h-3 rounded-full bg-green-500"></span>
-                    <span class="text-sm">Active: {{ total_students }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 7. TEACHER ANALYTICS                          -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">👨‍🏫</div>
-            <div><p class="text-xs text-gray-400">Total Teachers</p><p class="text-xl font-bold text-gray-800">{{ total_teachers }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">✅</div>
-            <div><p class="text-xs text-gray-400">Active</p><p class="text-xl font-bold text-gray-800">{{ active_teachers }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600">🏖️</div>
-            <div><p class="text-xs text-gray-400">On Leave</p><p class="text-xl font-bold text-gray-800">{{ teachers_on_leave }}</p></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600">⏳</div>
-            <div><p class="text-xs text-gray-400">Pending Attendance</p><p class="text-xl font-bold text-gray-800">{{ pending_attendance }}</p></div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 8. QUICK ACTIONS – Icon Grid                 -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Quick Actions
-        </h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            <!-- Action item -->
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Register Student</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center text-green-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Register Teacher</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center text-purple-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Register Parent</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl flex items-center justify-center text-yellow-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Manage Timetable</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center text-red-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Take Attendance</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Create Exam</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex items-center justify-center text-gray-600 group-hover:scale-110 transition">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                </div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Generate Reports</p>
-            </a>
-            <!-- Add more as needed -->
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 9. RECENT STUDENT ADMISSIONS – Table         -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Recent Admissions
-            </h2>
-            <a href="#" class="text-sm text-indigo-600 hover:underline font-medium">View All →</a>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Photo</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admission No.</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Class</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guardian</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        {% for student in recent_students %}
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <img src="{% if student.photo %}{{ student.photo.url }}{% else %}https://ui-avatars.com/api/?name={{ student.user.get_full_name|urlencode }}&background=6366f1&color=fff&size=36&rounded=true{% endif %}" alt="{{ student.user.get_full_name }}" class="w-9 h-9 rounded-full ring-2 ring-indigo-100">
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ student.user.get_full_name }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ student.admission_number }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ student.current_class.name }} - {{ student.current_section.name }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ student.guardian.user.get_full_name }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ student.enrollment_date|date:"d M Y" }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <a href="{% url 'student_detail' student.pk %}" class="text-indigo-600 hover:text-indigo-900 mr-2">View</a>
-                                <a href="{% url 'student_edit' student.pk %}" class="text-blue-600 hover:text-blue-900 mr-2">Edit</a>
-                                <a href="{% url 'student_delete' student.pk %}" class="text-red-600 hover:text-red-900" onclick="return confirm('Are you sure?')">Delete</a>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">No recent admissions.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 10. RECENT NOTICES                            -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Recent Notices
-            </h2>
-            <a href="#" class="text-sm text-indigo-600 hover:underline font-medium">View All →</a>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Published By</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        {% for notice in recent_notices %}
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ notice.title }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ notice.category|default:"General" }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    {% if notice.priority == 'high' %}bg-red-100 text-red-800
-                                    {% elif notice.priority == 'medium' %}bg-yellow-100 text-yellow-800
-                                    {% else %}bg-green-100 text-green-800{% endif %}">
-                                    {{ notice.priority|title }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ notice.published_by.get_full_name }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ notice.published_date|date:"d M Y" }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Published</span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <a href="#" class="text-indigo-600 hover:text-indigo-900 mr-2">View</a>
-                                <a href="#" class="text-blue-600 hover:text-blue-900 mr-2">Edit</a>
-                                <a href="#" class="text-red-600 hover:text-red-900">Delete</a>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">No recent notices.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 11. RECENT ACTIVITIES TIMELINE                -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Recent Activities
-        </h2>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-            <ul class="space-y-4">
-                {% for activity in recent_activities %}
-                <li class="flex items-start gap-4">
-                    <div class="flex-shrink-0 mt-1">
-                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-400 ring-2 ring-indigo-200"></span>
-                    </div>
-                    <div class="flex-1">
-                        <p class="text-sm text-gray-800">
-                            <span class="font-semibold">{{ activity.user.get_full_name }}</span>
-                            {{ activity.action }}
-                            {% if activity.target %}<span class="text-gray-500">on <span class="font-medium">{{ activity.target }}</span></span>{% endif %}
-                        </p>
-                        <p class="text-xs text-gray-400">{{ activity.timestamp|timesince }} ago</p>
-                    </div>
-                    <div class="text-xs text-gray-400">{{ activity.timestamp|date:"h:i A" }}</div>
-                </li>
-                {% empty %}
-                <li class="text-center text-gray-500">No recent activities.</li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 12. SYSTEM ALERTS                             -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> System Alerts
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-2xl p-5 border border-red-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-red-200 flex items-center justify-center text-red-600 flex-shrink-0">⚠️</div>
-                <div><p class="text-sm font-semibold text-red-800">Attendance Pending</p><p class="text-xs text-red-600">{{ attendance_pending_alerts }} classes pending today</p></div>
-            </div>
-            <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl p-5 border border-yellow-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-yellow-200 flex items-center justify-center text-yellow-600 flex-shrink-0">📉</div>
-                <div><p class="text-sm font-semibold text-yellow-800">Low Performance</p><p class="text-xs text-yellow-600">{{ low_performance_alerts }} students below threshold</p></div>
-            </div>
-            <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-5 border border-blue-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-blue-200 flex items-center justify-center text-blue-600 flex-shrink-0">📅</div>
-                <div><p class="text-sm font-semibold text-blue-800">Upcoming Exams</p><p class="text-xs text-blue-600">{{ upcoming_exams|length }} exams in next 7 days</p></div>
-            </div>
-            <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-5 border border-purple-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-purple-200 flex items-center justify-center text-purple-600 flex-shrink-0">👨‍🏫</div>
-                <div><p class="text-sm font-semibold text-purple-800">Unassigned Teachers</p><p class="text-xs text-purple-600">{{ teachers_not_assigned }} teachers not assigned to class</p></div>
-            </div>
-            <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-2xl p-5 border border-pink-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center text-pink-600 flex-shrink-0">📋</div>
-                <div><p class="text-sm font-semibold text-pink-800">Missing Results</p><p class="text-xs text-pink-600">{{ missing_results }} exams without results</p></div>
-            </div>
-            <div class="bg-gradient-to-br from-teal-50 to-teal-100 rounded-2xl p-5 border border-teal-200 shadow-sm flex items-start gap-3">
-                <div class="w-10 h-10 rounded-full bg-teal-200 flex items-center justify-center text-teal-600 flex-shrink-0">💰</div>
-                <div><p class="text-sm font-semibold text-teal-800">Fee Reminder</p><p class="text-xs text-teal-600">12 students have pending fees</p></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 13. UPCOMING EVENTS                           -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Upcoming Events
-        </h2>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-            <ul class="divide-y divide-gray-200">
-                <li class="py-3 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600">📝</div>
-                        <div><p class="text-sm font-medium text-gray-800">Mid-Term Exams</p><p class="text-xs text-gray-500">15 Mar – 20 Mar 2025</p></div>
-                    </div>
-                    <span class="px-3 py-1 text-xs rounded-full bg-purple-100 text-purple-700 font-medium">Exam</span>
-                </li>
-                <li class="py-3 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">👥</div>
-                        <div><p class="text-sm font-medium text-gray-800">Parent-Teacher Meeting</p><p class="text-xs text-gray-500">25 Mar 2025, 10:00 AM</p></div>
-                    </div>
-                    <span class="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-700 font-medium">Meeting</span>
-                </li>
-                <li class="py-3 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">🏖️</div>
-                        <div><p class="text-sm font-medium text-gray-800">Spring Break</p><p class="text-xs text-gray-500">1 Apr – 5 Apr 2025</p></div>
-                    </div>
-                    <span class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-700 font-medium">Holiday</span>
-                </li>
-            </ul>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 14. REPORTS SECTION                           -->
-    <!-- ============================================= -->
-    <div class="mb-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span class="w-1 h-6 bg-indigo-600 rounded-full inline-block"></span> Reports
-        </h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition">📊</div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Attendance Report</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center text-green-600 group-hover:scale-110 transition">📈</div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Performance Report</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl flex items-center justify-center text-yellow-600 group-hover:scale-110 transition">👨‍🎓</div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Student Report</p>
-            </a>
-            <a href="#" class="group bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-lg transition-all hover:-translate-y-1 text-center">
-                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center text-red-600 group-hover:scale-110 transition">👨‍🏫</div>
-                <p class="mt-2 text-sm font-medium text-gray-700">Teacher Report</p>
-            </a>
-        </div>
-        <div class="mt-4 flex flex-wrap gap-3">
-            <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">📄 Generate PDF</button>
-            <button class="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">📊 Export Excel</button>
-            <button class="bg-gray-600 hover:bg-gray-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">🖨️ Print Report</button>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 15. PERFORMANCE WIDGETS                       -->
-    <!-- ============================================= -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition">
-            <p class="text-xs text-gray-400 uppercase tracking-wider">Top Attendance Class</p>
-            <p class="text-xl font-bold text-gray-800">{{ top_attendance_class.name|default:"N/A" }}</p>
-            <div class="flex items-center gap-2 mt-1"><span class="text-sm text-green-600">{{ top_attendance_class.att_pct|floatformat:2 }}%</span><span class="text-xs text-gray-400">attendance</span></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition">
-            <p class="text-xs text-gray-400 uppercase tracking-wider">Lowest Attendance Class</p>
-            <p class="text-xl font-bold text-gray-800">{{ lowest_attendance_class.name|default:"N/A" }}</p>
-            <div class="flex items-center gap-2 mt-1"><span class="text-sm text-red-600">{{ lowest_attendance_class.att_pct|floatformat:2 }}%</span><span class="text-xs text-gray-400">attendance</span></div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition">
-            <p class="text-xs text-gray-400 uppercase tracking-wider">Highest Performing Student</p>
-            <p class="text-xl font-bold text-gray-800">{{ highest_performing_student.user.get_full_name|default:"N/A" }}</p>
-            <div class="flex items-center gap-2 mt-1"><span class="text-sm text-indigo-600">{{ highest_performing_student.avg_marks|floatformat:2 }}%</span><span class="text-xs text-gray-400">avg marks</span></div>
-        </div>
-    </div>
-
-    <!-- ============================================= -->
-    <!-- 16. DASHBOARD FOOTER                          -->
-    <!-- ============================================= -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-wrap items-center justify-between text-sm text-gray-500">
-        <div><span class="font-medium">Academic Year:</span> {{ current_academic_year }}</div>
-        <div><span class="font-medium">Last Updated:</span> {{ current_date|date:"d M Y H:i" }}</div>
-        <div><span class="font-medium">Logged in:</span> {{ request.user.get_full_name }}</div>
-        <div><span class="font-medium">Version:</span> {{ system_version }}</div>
-        <div><span class="font-medium">School:</span> {{ school_name }}</div>
-    </div>
+  </div>
 
 </div>
 
-<!-- ============================================ -->
-<!-- Chart.js Scripts                             -->
-<!-- ============================================ -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- =====================================================
+   CHART.JS INITIALIZATION (MODULAR & LAZY LOADED)
+   ===================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // 1. Top Classes
-        const ctx1 = document.getElementById('topClassesChart').getContext('2d');
-        new Chart(ctx1, {
-            type: 'bar',
-            data: {
-                labels: [{% for cls in class_performance %}'{{ cls.name }}',{% endfor %}],
-                datasets: [{
-                    label: 'Avg Marks (%)',
-                    data: [{% for cls in class_performance %}{{ cls.avg_marks|floatformat:2 }},{% endfor %}],
-                    backgroundColor: ['rgba(99,102,241,0.7)', 'rgba(52,211,153,0.7)', 'rgba(251,191,36,0.7)', 'rgba(244,63,94,0.7)'],
-                    borderRadius: 6,
-                    borderSkipped: false
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
-        });
+  (function () {
+    "use strict";
 
-        // 2. Grade Distribution
-        const ctx2 = document.getElementById('gradeDistributionChart').getContext('2d');
-        new Chart(ctx2, {
-            type: 'doughnut',
-            data: {
-                labels: ['A', 'B', 'C', 'D', 'F'],
-                datasets: [{
-                    data: [30, 25, 20, 15, 10],
-                    backgroundColor: ['#4F46E5', '#22C55E', '#FBBF24', '#FB923C', '#EF4444'],
-                    borderWidth: 0
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
+    var attendanceTrend = {{ attendance_trend|default:"[]"|safe }};
+    var classAttendanceData = {{ class_attendance_json|default:"[]"|safe }};
+    var classDistribution = {{ class_distribution|default:"[]"|safe }};
+    var genderDistribution = {{ gender_distribution|default:"[]"|safe }};
+    var performanceData = {{ performance_json|default:"{}"|safe }};
 
-        // 3. Exam Trend
-        const ctx3 = document.getElementById('examTrendChart').getContext('2d');
-        new Chart(ctx3, {
-            type: 'line',
-            data: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
-                datasets: [{
-                    label: 'Average Marks',
-                    data: [72, 68, 75, 80, 78],
-                    borderColor: '#8B5CF6',
-                    tension: 0.3,
-                    fill: false
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-        });
+    var todayPresent = {{ today_present|default:0 }};
+    var todayAbsent = {{ today_absent|default:0 }};
+    var todayLate = {{ today_late|default:0 }};
+    var todayLeave = {{ today_leave|default:0 }};
 
-        // 4. Subject-wise Performance
-        const ctx4 = document.getElementById('subjectPerformanceChart').getContext('2d');
-        new Chart(ctx4, {
-            type: 'radar',
-            data: {
-                labels: ['Math', 'Science', 'English', 'History', 'Art'],
-                datasets: [{
-                    label: 'Class Average',
-                    data: [75, 82, 68, 70, 88],
-                    backgroundColor: 'rgba(99,102,241,0.2)',
-                    borderColor: '#6366F1',
-                    pointBackgroundColor: '#6366F1'
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-        });
+    var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    Chart.defaults.font.family = "'Inter', ui-sans-serif, system-ui, sans-serif";
+    Chart.defaults.color = isDark ? "#94a3b8" : "#64748b";
+    Chart.defaults.borderColor = isDark ? "#334155" : "#e2e8f0";
 
-        // 5. Attendance Trend
-        const ctx5 = document.getElementById('attendanceTrendChart').getContext('2d');
-        const attendanceData = {{ attendance_trend|safe }};
-        const labels = attendanceData.map(d => d.date);
-        new Chart(ctx5, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [
-                    { label: 'Present', data: attendanceData.map(d => d.present), borderColor: '#22C55E', tension: 0.3 },
-                    { label: 'Absent', data: attendanceData.map(d => d.absent), borderColor: '#EF4444', tension: 0.3 },
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
+    var initialized = {};
 
-        // 6. Class-wise Attendance (bar)
-        const ctx6 = document.getElementById('classAttendanceChart').getContext('2d');
-        // Assume class names from class_performance
-        new Chart(ctx6, {
-            type: 'bar',
-            data: {
-                labels: [{% for cls in class_performance %}'{{ cls.name }}',{% endfor %}],
-                datasets: [{
-                    label: 'Attendance %',
-                    data: [{% for cls in class_performance %}{{ cls.att_pct|floatformat:2 }},{% endfor %}],
-                    backgroundColor: 'rgba(52,211,153,0.7)',
-                    borderRadius: 6
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
-        });
+    // 1. Real-Time Performance Status Chart (Whole School)
+    function initPerformanceStatus(canvas) {
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: ["Excellent", "Good", "Average", "At Risk"],
+          datasets: [{
+            label: "Student Count",
+            data: [
+              performanceData.excellent || 0,
+              performanceData.good || 0,
+              performanceData.average || 0,
+              performanceData.at_risk || 0
+            ],
+            backgroundColor: ["#10b981", "#0ea5e9", "#f59e0b", "#f43f5e"],
+            borderRadius: 10,
+            maxBarThickness: 45,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { drawBorder: false } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
 
-        // 7. Admission Trend
-        const ctx7 = document.getElementById('admissionTrendChart').getContext('2d');
-        const admissionData = {{ admission_trend|safe }};
-        const monthLabels = admissionData.map(d => `${d.month}/${d.year}`);
-        new Chart(ctx7, {
-            type: 'bar',
-            data: {
-                labels: monthLabels,
-                datasets: [{
-                    label: 'Admissions',
-                    data: admissionData.map(d => d.count),
-                    backgroundColor: 'rgba(99,102,241,0.7)',
-                    borderRadius: 6
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-        });
+    // 2. Monthly Attendance Trend Chart
+    function initAttendanceTrend(canvas) {
+      var labels = attendanceTrend.map(function (d) { return d.label || d.month || ""; });
+      var values = attendanceTrend.map(function (d) { return d.value ?? d.percentage ?? 0; });
+
+      var ctx = canvas.getContext("2d");
+      var gradient = ctx.createLinearGradient(0, 0, 0, 240);
+      gradient.addColorStop(0, "rgba(79, 70, 229, 0.35)");
+      gradient.addColorStop(1, "rgba(79, 70, 229, 0.01)");
+
+      new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Attendance %",
+            data: values,
+            borderColor: "#6366f1",
+            backgroundColor: gradient,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#6366f1",
+            borderWidth: 2.5,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { drawBorder: false } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // 3. Class-Wise Attendance Rate Chart
+    function initClassWiseAttendance(canvas) {
+      var labels = classAttendanceData.map(function (d) { return d.label || ""; });
+      var values = classAttendanceData.map(function (d) { return d.value ?? 0; });
+
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Attendance %",
+            data: values,
+            backgroundColor: "#3b82f6",
+            borderRadius: 10,
+            maxBarThickness: 38,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { drawBorder: false } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // 4. Attendance Distribution Ratio Chart (Whole School)
+    function initAttendanceDistribution(canvas) {
+      new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels: ["Present", "Absent", "Late", "Leave"],
+          datasets: [{
+            data: [todayPresent, todayAbsent, todayLate, todayLeave],
+            backgroundColor: ["#10b981", "#f43f5e", "#f59e0b", "#0ea5e9"],
+            borderWidth: 0,
+            hoverOffset: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "70%",
+          plugins: { legend: { display: false } },
+        },
+      });
+    }
+
+    // 5. Total Class Distribution Chart
+    function initClassDistribution(canvas) {
+      var labels = classDistribution.map(function (d) { return d.label || ""; });
+      var values = classDistribution.map(function (d) { return d.value ?? 0; });
+
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Students",
+            data: values,
+            backgroundColor: "#8b5cf6",
+            borderRadius: 10,
+            maxBarThickness: 36,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { drawBorder: false } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // 6. Gender Distribution Chart
+    function initGenderDistribution(canvas) {
+      var labels = genderDistribution.map(function (d) { return d.label || ""; });
+      var values = genderDistribution.map(function (d) { return d.value ?? 0; });
+
+      new Chart(canvas, {
+        type: "pie",
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: ["#4f46e5", "#ec4899", "#8b5cf6"],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, padding: 16 } } },
+        },
+      });
+    }
+
+    var chartInitMap = {
+      performanceStatusChart: initPerformanceStatus,
+      attendanceTrendChart: initAttendanceTrend,
+      classWiseAttendanceChart: initClassWiseAttendance,
+      attendanceDistributionChart: initAttendanceDistribution,
+      classDistributionChart: initClassDistribution,
+      genderDistributionChart: initGenderDistribution,
+    };
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && !initialized[entry.target.id]) {
+          initialized[entry.target.id] = true;
+          var fn = chartInitMap[entry.target.id];
+          if (fn) fn(entry.target);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.addEventListener("DOMContentLoaded", function () {
+      Object.keys(chartInitMap).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
     });
+  })();
 </script>
-{% endblock content %}
+{% endblock %}

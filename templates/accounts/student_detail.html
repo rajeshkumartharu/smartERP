@@ -1,47 +1,226 @@
 {% extends "base/admin_base.html" %}
 
+{% block title %}Student Details{% endblock %}
+
 {% block content %}
-<div class="container mx-auto px-4 py-8 max-w-4xl">
-    <div class="bg-white shadow overflow-hidden rounded-lg">
-        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">
-                {{ student.user.get_full_name }}
-                <span class="text-sm font-normal text-gray-500 ml-2">({{ student.student_id }})</span>
-            </h1>
-            <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full
-                {% if student.status == 'active' %}bg-green-100 text-green-800
-                {% else %}bg-gray-100 text-gray-800{% endif %}">
-                {{ student.get_status_display }}
-            </span>
-        </div>
-        <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><span class="font-medium text-gray-500">Level:</span> {{ student.get_level_display }}</div>
-            <div><span class="font-medium text-gray-500">Class:</span> {{ student.class_name }} {{ student.section|default:'' }}</div>
-            <div><span class="font-medium text-gray-500">Faculty:</span> {{ student.faculty|default:'-' }}</div>
-            <div><span class="font-medium text-gray-500">Shift:</span> {{ student.get_shift_display|default:'-' }}</div>
-            <div><span class="font-medium text-gray-500">Roll Number:</span> {{ student.roll_number|default:'-' }}</div>
-            <div><span class="font-medium text-gray-500">Admission Date:</span> {{ student.admission_date }}</div>
-            <div><span class="font-medium text-gray-500">Academic Year:</span> {{ student.academic_year }}</div>
-            <div><span class="font-medium text-gray-500">Contact:</span> {{ student.contact_no|default:'-' }}</div>
-            <div class="md:col-span-2"><span class="font-medium text-gray-500">Address:</span> {{ student.address|default:'-' }}</div>
-            {% if student.profile_image %}
-            <div class="md:col-span-2">
-                <span class="font-medium text-gray-500">Profile Image:</span><br>
-                <img src="{{ student.profile_image.url }}" alt="Profile" class="mt-2 h-32 w-32 object-cover rounded-full">
+
+<div class="max-w-6xl mx-auto p-6 space-y-6">
+
+    <!-- ================= Student Card ================= -->
+    <div class="bg-white rounded-xl shadow border border-slate-200 overflow-hidden">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-5 border-b">
+
+            <div class="flex items-center gap-5">
+
+                {% if student.profile_image %}
+                    <img src="{{ student.profile_image.url }}"
+                         class="w-24 h-24 rounded-full object-cover border"
+                         alt="{{ student.user.get_full_name }}">
+                {% else %}
+                    <div class="w-24 h-24 rounded-full bg-slate-200 flex items-center justify-center text-3xl font-bold text-slate-600">
+                        {{ student.user.first_name|first }}
+                    </div>
+                {% endif %}
+
+                <div>
+
+                    <h2 class="text-2xl font-bold text-slate-800">
+                        {{ student.user.get_full_name }}
+                    </h2>
+
+                    <p class="text-slate-500 mt-1">
+                        Student ID :
+                        <span class="font-medium">
+                            {{ student.student_id }}
+                        </span>
+                    </p>
+
+                </div>
+
             </div>
-            {% endif %}
+
+            <span class="px-3 py-1 rounded-full text-sm font-semibold
+                {% if student.status == 'active' %}
+                    bg-green-100 text-green-700
+                {% else %}
+                    bg-red-100 text-red-700
+                {% endif %}">
+
+                {{ student.get_status_display }}
+
+            </span>
+
         </div>
-        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex space-x-3">
-            <a href="{% url 'students:student_update' student.pk %}"
-               class="bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-2 px-4 rounded-lg transition">Edit</a>
-            <a href="{% url 'students:student_toggle_active' student.pk %}"
-               onclick="return confirm('Are you sure?')"
-               class="{% if student.status == 'active' %}bg-red-500 hover:bg-red-600{% else %}bg-green-500 hover:bg-green-600{% endif %} text-white font-medium py-2 px-4 rounded-lg transition">
-                {% if student.status == 'active' %}Deactivate{% else %}Activate{% endif %}
-            </a>
-            <a href="{% url 'students:student_list' %}"
-               class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-lg transition">Back to list</a>
+
+        <!-- Student Information -->
+        <div class="p-6">
+
+            <h3 class="text-lg font-semibold text-slate-700 mb-5">
+                Student Information
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <div>
+                    <p class="text-sm text-slate-500">Level</p>
+                    <p class="font-medium">{{ student.level }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Class</p>
+                    <p class="font-medium">{{ student.school_class }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Section</p>
+                    <p class="font-medium">{{ student.section|default:"-" }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Academic Year</p>
+                    <p class="font-medium">{{ student.academic_year }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Roll Number</p>
+                    <p class="font-medium">{{ student.roll_number|default:"-" }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Admission Date</p>
+                    <p class="font-medium">{{ student.admission_date|default:"-" }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Shift</p>
+                    <p class="font-medium">{{ student.shift|default:"-" }}</p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Contact Number</p>
+                    <p class="font-medium">{{ student.contact_no|default:"-" }}</p>
+                </div>
+
+                <div class="md:col-span-2 lg:col-span-3">
+                    <p class="text-sm text-slate-500">Address</p>
+                    <p class="font-medium">{{ student.address|default:"-" }}</p>
+                </div>
+
+            </div>
+
         </div>
+
     </div>
+
+    <!-- ================= Parent Card ================= -->
+
+    <div class="bg-white rounded-xl shadow border border-slate-200">
+
+        <div class="px-6 py-4 border-b">
+
+            <h3 class="text-lg font-semibold text-slate-700">
+                Parent / Guardian Information
+            </h3>
+
+        </div>
+
+        {% if parent %}
+
+        <div class="p-6">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <div>
+                    <p class="text-sm text-slate-500">Full Name</p>
+                    <p class="font-medium">
+                        {{ parent.user.get_full_name }}
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Relationship</p>
+                    <p class="font-medium">
+                        {{ parent.get_relation_display |default:"-" }}
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Occupation</p>
+                    <p class="font-medium">
+                        {{ parent.occupation|default:"-" }}
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Email</p>
+                    <p class="font-medium">
+                        {{ parent.user.email|default:"-" }}
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-sm text-slate-500">Contact Number</p>
+                    <p class="font-medium">
+                        {{ parent.contact_no|default:"-" }}
+                    </p>
+                </div>
+
+                <div class="md:col-span-2 lg:col-span-3">
+                    <p class="text-sm text-slate-500">Address</p>
+                    <p class="font-medium">
+                        {{ parent.address|default:"-" }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div class="p-10 text-center text-slate-500">
+            No parent or guardian has been assigned to this student.
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- ================= Footer ================= -->
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow p-5 flex gap-3">
+
+        <a href="{% url 'student_update' student.pk %}"
+           class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-medium">
+            Edit
+        </a>
+
+        <a href="{% url 'student_toggle_active' student.pk %}"
+           onclick="return confirm('Are you sure?')"
+           class="px-4 py-2 rounded-lg text-white font-medium
+           {% if student.status == 'active' %}
+               bg-red-500 hover:bg-red-600
+           {% else %}
+               bg-green-500 hover:bg-green-600
+           {% endif %}">
+
+            {% if student.status == 'active' %}
+                Deactivate
+            {% else %}
+                Activate
+            {% endif %}
+
+        </a>
+
+        <a href="{% url 'student_list' %}"
+           class="px-4 py-2 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-medium">
+            Back to List
+        </a>
+
+    </div>
+
 </div>
+
 {% endblock %}

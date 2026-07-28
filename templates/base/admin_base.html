@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -491,9 +492,7 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'parent_list' %}active{% endif %}">All Parents</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'parent_student_mapping' %}active{% endif %}">Parent-Student Mapping</a>
-      </div>
+        <a href="{% url 'parent_list' %}" class="{% if request.resolver_match.url_name == 'parent_list' %}active{% endif %}">All Parents</a>
     </div>
 
     <!-- Teachers -->
@@ -504,7 +503,7 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'teacher_list' %}active{% endif %}">All Teachers</a>
+        <a href="{% url 'teacher_list' %}" class="{% if request.resolver_match.url_name == 'teacher_list' %}active{% endif %}">All Teachers</a>
         <a href="{% url 'register_teacher' %}" class="{% if request.resolver_match.url_name == 'teacher_add' %}active{% endif %}">Add Teacher</a>
         <a href="" class="{% if request.resolver_match.url_name == 'teacher_assignment' %}active{% endif %}">Teacher Assignment</a>
       </div>

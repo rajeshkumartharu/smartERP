@@ -29,7 +29,7 @@ def get_students_for_class_section(school_class, section):
         .filter(
             school_class=school_class,
             section=section,
-            is_active=True
+            status='active'
         )
         .select_related('user', 'school_class', 'section')
         .order_by('roll_no', 'user__first_name')
