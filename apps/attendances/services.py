@@ -75,29 +75,74 @@ def parse_attendance_data_from_post(request_post, students):
     return attendance_data
 
 
+from django.core.mail import send_mail
+from django.conf import settings
+
+
 def notify_parent_for_absent_student(student, attendance_record):
     """
-    Placeholder for future email/SMS/notification queue integration.
-    You can later integrate:
-      - send_mail(...)
-      - notification model
-      - SMS gateway
+    Sends email notification to the absent student's parent(s).
     """
-    parent = getattr(student, 'parent', None)  # adjust if relation differs
-    if not parent:
+    recipients = []
+
+    # 1. Fetch from student.parents ManyToMany relation
+    if hasattr(student, 'parents'):
+        for parent in student.parents.select_related('user').all():
+            if parent.user and parent.user.email:
+                recipients.append(parent.user.email)
+
+    # 2. Fallback to student.parent ForeignKey relation if present
+    if not recipients and hasattr(student, 'parent') and student.parent:
+        if student.parent.user and student.parent.user.email:
+            recipients.append(student.parent.user.email)
+
+    # 3. Fallback to student's own user email
+    if not recipients and hasattr(student, 'user') and student.user and student.user.email:
+        recipients.append(student.user.email)
+
+    recipients = list(set(recipients))
+    if not recipients:
         return False
 
-    # Example future logic:
-    # send_mail(
-    #     subject="Student Absence Alert",
-    #     message=f"{student} was marked absent on {attendance_record.attendance_session.date}",
-    #     from_email=settings.DEFAULT_FROM_EMAIL,
-    #     recipient_list=[parent.user.email],
-    # )
+    session = getattr(attendance_record, 'attendance_session', None)
+    student_name = student.user.get_full_name() or student.user.username
+    class_name = session.school_class.name if session and session.school_class else (student.school_class.name if student.school_class else 'N/A')
+    section_name = session.section.name if session and session.section else (student.section.name if student.section else 'N/A')
+    date_str = str(session.date) if session else 'Today'
 
-    attendance_record.notified_parent = True
-    attendance_record.save(update_fields=['notified_parent'])
-    return True
+    subject = f"Absence Alert: {student_name} was marked ABSENT on {date_str}"
+    
+    message = (
+        f"Dear Parent / Guardian,\n\n"
+        f"This is an automated attendance notification from SmartSchool ERP.\n\n"
+        f"• Student Name : {student_name}\n"
+        f"• Roll Number  : {student.roll_no or 'N/A'}\n"
+        f"• Class & Sec  : Class {class_name} - Section {section_name}\n"
+        f"• Date         : {date_str}\n"
+        f"• Status       : ABSENT\n"
+    )
+    if attendance_record.remark:
+        message += f"• Remarks      : {attendance_record.remark}\n"
+
+    message += (
+        f"\nIf you have any questions or believe this is an error, please contact the class teacher or school administration.\n\n"
+        f"Warm regards,\n"
+        f"SmartSchool Administration"
+    )
+
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@smartschool.edu'),
+            recipient_list=recipients,
+            fail_silently=True,
+        )
+        attendance_record.notified_parent = True
+        attendance_record.save(update_fields=['notified_parent'])
+        return True
+    except Exception:
+        return False
 
 
 @transaction.atomic
