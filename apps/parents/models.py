@@ -78,7 +78,11 @@ class Parent(models.Model):
         if not self.parent_id:
             last_parent = Parent.objects.order_by('-id').first()
             if last_parent and last_parent.parent_id:
-                last_number = int(last_parent.parent_id.replace('PAR', ''))
+                try:
+                    digits = ''.join(filter(str.isdigit, last_parent.parent_id))
+                    last_number = int(digits) if digits else 0
+                except (ValueError, TypeError):
+                    last_number = 0
                 new_number = last_number + 1
             else:
                 new_number = 1

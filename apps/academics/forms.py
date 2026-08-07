@@ -24,7 +24,11 @@ from .models import (
     Subject,
     SubjectClassMapping,
     TeacherSubjectAssignment,
+    ClassTimetable,
+    Exam,
+    ExamSchedule,
 )
+from apps.attendances.models import ClassTeacherAssignment
 
 INPUT_CLASS = (
     "w-full border border-slate-200 rounded-lg px-3 py-2 text-sm "
@@ -202,3 +206,153 @@ class TeacherSubjectAssignmentForm(TailwindFormMixin, forms.ModelForm):
         help_texts = {
             'section': 'Leave blank to assign this teacher to the entire class.',
         }
+
+
+class ClassTeacherAssignmentForm(TailwindFormMixin, forms.ModelForm):
+    class Meta:
+        model = ClassTeacherAssignment
+        fields = ['teacher', 'academic_year', 'school_class', 'section', 'is_active']
+        labels = {
+            'teacher': 'Class Teacher',
+            'academic_year': 'Academic Year',
+            'school_class': 'Class',
+            'section': 'Section',
+            'is_active': 'Active Status',
+        }
+        help_texts = {
+            'section': 'Select section for this class teacher assignment.',
+            'is_active': 'Mark if this is the active class teacher for this class section.',
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        teacher = cleaned_data.get('teacher')
+        academic_year = cleaned_data.get('academic_year')
+        school_class = cleaned_data.get('school_class')
+        section = cleaned_data.get('section')
+        is_active = cleaned_data.get('is_active')
+
+        if is_active and academic_year:
+            # 1. One teacher can only be assigned as active class teacher for ONE class-section in an academic year
+            if teacher:
+                teacher_existing = ClassTeacherAssignment.objects.filter(
+                    academic_year=academic_year,
+                    teacher=teacher,
+                    is_active=True
+                )
+                if self.instance and self.instance.pk:
+                    teacher_existing = teacher_existing.exclude(pk=self.instance.pk)
+                if teacher_existing.exists():
+                    current_assignment = teacher_existing.first()
+                    raise forms.ValidationError(
+                        f"Teacher '{teacher}' is already assigned as active Class Teacher for "
+                        f"Class {current_assignment.school_class.name} - Section {current_assignment.section.name} in {academic_year.name}. "
+                        "A teacher can only be assigned as Class Teacher for one class."
+                    )
+
+            # 2. One class-section can only have ONE active class teacher in an academic year
+            if school_class and section:
+                class_existing = ClassTeacherAssignment.objects.filter(
+                    academic_year=academic_year,
+                    school_class=school_class,
+                    section=section,
+                    is_active=True
+                )
+                if self.instance and self.instance.pk:
+                    class_existing = class_existing.exclude(pk=self.instance.pk)
+                if class_existing.exists():
+                    active_assign = class_existing.first()
+                    raise forms.ValidationError(
+                        f"Class {school_class.name} - Section {section.name} already has an active Class Teacher "
+                        f"('{active_assign.teacher}') in {academic_year.name}."
+                    )
+
+        return cleaned_data
+
+
+class ClassTimetableForm(TailwindFormMixin, forms.ModelForm):
+    class Meta:
+        model = ClassTimetable
+        fields = [
+            'academic_year', 'school_class', 'section', 'subject',
+            'teacher', 'day_of_week', 'start_time', 'end_time', 'room_number'
+        ]
+        labels = {
+            'academic_year': 'Academic Year',
+            'school_class': 'Class',
+            'section': 'Section (Optional)',
+            'subject': 'Subject',
+            'teacher': 'Teacher (Optional)',
+            'day_of_week': 'Day of Week',
+            'start_time': 'Start Time',
+            'end_time': 'End Time',
+            'room_number': 'Room / Hall Number',
+        }
+        widgets = {
+            'start_time': forms.TimeInput(attrs={'type': 'time'}),
+            'end_time': forms.TimeInput(attrs={'type': 'time'}),
+            'room_number': forms.TextInput(attrs={'placeholder': 'e.g. Room 101'}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_time = cleaned_data.get('start_time')
+        end_time = cleaned_data.get('end_time')
+        school_class = cleaned_data.get('school_class')
+        section = cleaned_data.get('section')
+
+        if start_time and end_time and end_time <= start_time:
+            raise forms.ValidationError("End time must be later than start time.")
+
+        if section and school_class and section.school_class_id != school_class.id:
+            raise forms.ValidationError(f"Section {section.name} does not belong to Class {school_class.name}.")
+
+        return cleaned_data
+
+
+class ExamScheduleForm(TailwindFormMixin, forms.ModelForm):
+    class Meta:
+        model = ExamSchedule
+        fields = [
+            'exam', 'school_class', 'section', 'subject',
+            'exam_date', 'start_time', 'end_time', 'room_number',
+            'max_marks', 'pass_marks'
+        ]
+        labels = {
+            'exam': 'Examination',
+            'school_class': 'Class',
+            'section': 'Section (Optional)',
+            'subject': 'Subject',
+            'exam_date': 'Exam Date',
+            'start_time': 'Start Time',
+            'end_time': 'End Time',
+            'room_number': 'Room / Hall',
+            'max_marks': 'Max Marks',
+            'pass_marks': 'Pass Marks',
+        }
+        widgets = {
+            'exam_date': forms.DateInput(attrs={'type': 'date'}),
+            'start_time': forms.TimeInput(attrs={'type': 'time'}),
+            'end_time': forms.TimeInput(attrs={'type': 'time'}),
+            'room_number': forms.TextInput(attrs={'placeholder': 'e.g. Hall A / Room 204'}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_time = cleaned_data.get('start_time')
+        end_time = cleaned_data.get('end_time')
+        max_marks = cleaned_data.get('max_marks')
+        pass_marks = cleaned_data.get('pass_marks')
+        school_class = cleaned_data.get('school_class')
+        section = cleaned_data.get('section')
+
+        if start_time and end_time and end_time <= start_time:
+            raise forms.ValidationError("End time must be later than start time.")
+
+        if max_marks is not None and pass_marks is not None and pass_marks > max_marks:
+            raise forms.ValidationError("Pass marks cannot exceed maximum marks.")
+
+        if section and school_class and section.school_class_id != school_class.id:
+            raise forms.ValidationError(f"Section {section.name} does not belong to Class {school_class.name}.")
+
+        return cleaned_data

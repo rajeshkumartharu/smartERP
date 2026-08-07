@@ -28,11 +28,18 @@ urlpatterns = [
     path('subject-class-mapping/<int:pk>/edit/', views.subject_class_mapping_edit, name='subject_class_mapping_edit'),
     path('teacher-subject-assignment/', views.teacher_subject_assignment_list, name='teacher_subject_assignment_list'),
     path('teacher-subject-assignment/<int:pk>/edit/', views.teacher_subject_assignment_edit, name='teacher_subject_assignment_edit'),
+    path('assigned-class-teacher/', views.assigned_class_teacher_list, name='assigned_class_teacher'),
+    path('assigned-class-teacher/list/', views.assigned_class_teacher_list, name='assigned_class_teacher_list'),
+    path('assigned-class-teacher/<int:pk>/edit/', views.assigned_class_teacher_edit, name='assigned_class_teacher_edit'),
+    path('class-timetable/', views.class_timetable_list, name='class_timetable'),
+    path('class-timetable/list/', views.class_timetable_list, name='class_timetable_list'),
+    path('class-timetable/<int:pk>/edit/', views.class_timetable_edit, name='class_timetable_edit'),
+    path('exam-schedule/', views.exam_schedule_list, name='exam_schedule'),
+    path('exam-schedule/list/', views.exam_schedule_list, name='exam_schedule_list'),
+    path('exam-schedule/<int:pk>/edit/', views.exam_schedule_edit, name='exam_schedule_edit'),
+    path('teacher-timetable/', views.teacher_timetable, name='teacher_timetable'),
+    path('teacher-timetable/list/', views.teacher_timetable, name='teacher_timetable_list'),
 
     # Shared delete endpoint used by every table's row "Delete" button.
     path('<slug:slug>/<int:pk>/delete/', views.academics_delete, name='academics_delete'),
-
-    # Marks Entry & Verification
-    path('marks/entry/', views.marks_entry, name='marks_entry'),
-    path('marks/verify/', views.marks_verify, name='marks_verify'),
 ]

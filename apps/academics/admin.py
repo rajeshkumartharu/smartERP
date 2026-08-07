@@ -9,7 +9,7 @@ from django.contrib import admin
 
 from .models import (
     AcademicYear, Level, SchoolClass, Section, Faculty, Shift,
-    Subject, SubjectClassMapping, TeacherSubjectAssignment,
+    Subject, SubjectClassMapping, TeacherSubjectAssignment, Exam, MarkEntry
 )
 
 
@@ -73,3 +73,27 @@ class TeacherSubjectAssignmentAdmin(admin.ModelAdmin):
     list_display = ('teacher', 'subject', 'school_class', 'section', 'academic_year')
     list_filter = ('academic_year', 'school_class__level', 'subject')
     search_fields = ('teacher__user__first_name', 'teacher__user__last_name')
+
+
+@admin.register(Exam)
+class ExamAdmin(admin.ModelAdmin):
+    list_display = ('name', 'exam_type', 'academic_year', 'start_date', 'end_date', 'is_published', 'is_locked')
+    list_filter = ('exam_type', 'academic_year', 'is_published', 'is_locked')
+    search_fields = ('name',)
+    date_hierarchy = 'start_date'
+
+
+@admin.register(MarkEntry)
+class MarkEntryAdmin(admin.ModelAdmin):
+    list_display = (
+        'student', 'roll_no', 'academic_year', 'school_class', 'section',
+        'subject', 'exam', 'theory_marks', 'practical_marks', 'total_marks',
+        'percentage', 'grade', 'status'
+    )
+    list_filter = ('academic_year', 'school_class', 'subject', 'exam', 'status', 'grade')
+    search_fields = ('student__user__first_name', 'student__user__last_name', 'student__student_id', 'student__roll_no')
+    date_hierarchy = 'created_at'
+
+    def roll_no(self, obj):
+        return obj.student.roll_no if obj.student else "-"
+    roll_no.short_description = "Roll No"

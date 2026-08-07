@@ -66,14 +66,9 @@
     <div class="mb-5 p-4 rounded-lg bg-[#F8E9E2] border border-[#E7C7B4] text-[#C1502E] text-sm">
         <p class="font-semibold mb-2">Please fix the following errors:</p>
         <ul class="list-disc list-inside space-y-1">
-            {% for field, errors in error.items %}
-                {% for e in errors %}
-                    <li>
-                        {% if field != "__all__" %}
-                            <span class="font-medium capitalize">{{ field|cut:"_" }}:</span>
-                        {% endif %}
-                        {{ e }}
-                    </li>
+            {% for field, errs in error.items %}
+                {% for e in errs %}
+                    <li><span class="font-medium">{{ field }}:</span> {{ e }}</li>
                 {% endfor %}
             {% endfor %}
         </ul>
@@ -102,29 +97,33 @@
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">First name <span class="text-[#C1502E]">*</span></label>
                 <input type="text" name="first_name" value="{{ user_form.first_name.value|default:'' }}"
-                    placeholder="John"
+                    placeholder="John" required
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-white">
+                {% if user_form.first_name.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ user_form.first_name.errors.0 }}</p>{% endif %}
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Last name <span class="text-[#C1502E]">*</span></label>
                 <input type="text" name="last_name" value="{{ user_form.last_name.value|default:'' }}"
-                    placeholder="Doe"
+                    placeholder="Doe" required
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-white">
+                {% if user_form.last_name.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ user_form.last_name.errors.0 }}</p>{% endif %}
             </div>
         </div>
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-slate2 mb-1">Username <span class="text-[#C1502E]">*</span></label>
             <input type="text" name="username" value="{{ user_form.username.value|default:'' }}"
-                placeholder="john.doe"
+                placeholder="john.doe" required
                 class="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-white">
+            {% if user_form.username.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ user_form.username.errors.0 }}</p>{% endif %}
         </div>
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-slate2 mb-1">Email address <span class="text-[#C1502E]">*</span></label>
             <input type="email" name="email" value="{{ user_form.email.value|default:'' }}"
-                placeholder="john@example.com"
+                placeholder="john@example.com" required
                 class="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-white">
+            {% if user_form.email.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ user_form.email.errors.0 }}</p>{% endif %}
             <p class="text-xs text-muted2 mt-1">Auto-generated password will be sent to this address</p>
         </div>
 
@@ -142,63 +141,66 @@
             <label class="block text-sm font-medium text-slate2 mb-1">Gender</label>
             <select name="gender" class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
                 <option value="">Select gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
+                <option value="male" {% if profile_form.gender.value == 'male' %}selected{% endif %}>Male</option>
+                <option value="female" {% if profile_form.gender.value == 'female' %}selected{% endif %}>Female</option>
+                <option value="other" {% if profile_form.gender.value == 'other' %}selected{% endif %}>Other</option>
             </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Date of birth</label>
-                <input type="date" name="date_of_birth"
+                <input type="date" name="date_of_birth" value="{{ profile_form.date_of_birth.value|default:'' }}"
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Contact number</label>
-                <input type="text" name="contact_no" placeholder="98XXXXXXXX"
+                <input type="text" name="contact_no" value="{{ profile_form.contact_no.value|default:'' }}" placeholder="98XXXXXXXX"
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                {% if profile_form.contact_no.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ profile_form.contact_no.errors.0 }}</p>{% endif %}
             </div>
         </div>
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-slate2 mb-1">Address</label>
             <textarea name="address" rows="2" placeholder="Street, City"
-                class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></textarea>
+                class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">{{ profile_form.address.value|default:'' }}</textarea>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Qualification <span class="text-[#C1502E]">*</span></label>
-                <select name="qualification" class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                <select name="qualification" required class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
                     <option value="">Select qualification</option>
-                    <option value="bachelor">Bachelor</option>
-                    <option value="master">Master</option>
-                    <option value="phd">PhD</option>
-                    <option value="others">Others</option>
+                    <option value="bachelor" {% if profile_form.qualification.value == 'bachelor' %}selected{% endif %}>Bachelor</option>
+                    <option value="master" {% if profile_form.qualification.value == 'master' %}selected{% endif %}>Master</option>
+                    <option value="phd" {% if profile_form.qualification.value == 'phd' %}selected{% endif %}>PhD</option>
+                    <option value="others" {% if profile_form.qualification.value == 'others' %}selected{% endif %}>Others</option>
                 </select>
+                {% if profile_form.qualification.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ profile_form.qualification.errors.0 }}</p>{% endif %}
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Subject <span class="text-[#C1502E]">*</span></label>
-                <input type="text" name="subject" placeholder="e.g. Mathematics"
+                <input type="text" name="subject" value="{{ profile_form.subject.value|default:'' }}" placeholder="e.g. Mathematics" required
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                {% if profile_form.subject.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ profile_form.subject.errors.0 }}</p>{% endif %}
             </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Teaching level <span class="text-[#C1502E]">*</span></label>
-                <select name="teaching_level" id="teachingLevel" class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
-                    <option value="primary">Primary (1–5)</option>
-                    <option value="lower_secondary">Lower Secondary (6–8)</option>
-                    <option value="secondary" selected>Secondary (9–10)</option>
-                    <option value="plus2">+2 College (11–12)</option>
-                    <option value="all">All Levels</option>
+                <select name="teaching_level" id="teachingLevel" required class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="primary" {% if profile_form.teaching_level.value == 'primary' %}selected{% endif %}>Primary (1–5)</option>
+                    <option value="lower_secondary" {% if profile_form.teaching_level.value == 'lower_secondary' %}selected{% endif %}>Lower Secondary (6–8)</option>
+                    <option value="secondary" {% if profile_form.teaching_level.value == 'secondary' or not profile_form.teaching_level.value %}selected{% endif %}>Secondary (9–10)</option>
+                    <option value="plus2" {% if profile_form.teaching_level.value == 'plus2' %}selected{% endif %}>+2 College (11–12)</option>
+                    <option value="all" {% if profile_form.teaching_level.value == 'all' %}selected{% endif %}>All Levels</option>
                 </select>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Experience (years)</label>
-                <input type="number" name="experience_years" min="0" placeholder="0"
+                <input type="number" name="experience_years" value="{{ profile_form.experience_years.value|default:'' }}" min="0" placeholder="0"
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
             </div>
         </div>
@@ -208,15 +210,16 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                 <div>
                     <label class="block text-sm font-medium text-slate2 mb-1">Faculty <span class="text-[#C1502E]">*</span></label>
-                    <input type="text" name="faculty" id="teacherFaculty" disabled placeholder="Science / Management / Arts"
+                    <input type="text" name="faculty" id="teacherFaculty" disabled value="{{ profile_form.faculty.value|default:'' }}" placeholder="Science / Management / Arts"
                         class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                    {% if profile_form.faculty.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ profile_form.faculty.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate2 mb-1">Shift</label>
                     <select name="shift" id="teacherShift" disabled class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
-                        <option value="morning">Morning</option>
-                        <option value="day" selected>Day</option>
-                        <option value="both">Both</option>
+                        <option value="morning" {% if profile_form.shift.value == 'morning' %}selected{% endif %}>Morning</option>
+                        <option value="day" {% if profile_form.shift.value == 'day' or not profile_form.shift.value %}selected{% endif %}>Day</option>
+                        <option value="both" {% if profile_form.shift.value == 'both' %}selected{% endif %}>Both</option>
                     </select>
                 </div>
             </div>
@@ -225,12 +228,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Joining date <span class="text-[#C1502E]">*</span></label>
-                <input type="date" name="joining_date"
+                <input type="date" name="joining_date" id="joiningDate" value="{{ profile_form.joining_date.value|default:'' }}" required
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
+                {% if profile_form.joining_date.errors %}<p class="text-xs text-[#C1502E] mt-1">{{ profile_form.joining_date.errors.0 }}</p>{% endif %}
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Salary</label>
-                <input type="number" name="salary" placeholder="Monthly salary"
+                <input type="number" name="salary" value="{{ profile_form.salary.value|default:'' }}" placeholder="Monthly salary"
                     class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
             </div>
         </div>
@@ -239,10 +243,10 @@
             <div>
                 <label class="block text-sm font-medium text-slate2 mb-1">Status</label>
                 <select name="status" class="w-full border border-line rounded-lg px-3 py-2 text-sm bg-white">
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                    <option value="resigned">Resigned</option>
-                    <option value="on_leave">On Leave</option>
+                    <option value="active" {% if profile_form.status.value == 'active' or not profile_form.status.value %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if profile_form.status.value == 'inactive' %}selected{% endif %}>Inactive</option>
+                    <option value="resigned" {% if profile_form.status.value == 'resigned' %}selected{% endif %}>Resigned</option>
+                    <option value="on_leave" {% if profile_form.status.value == 'on_leave' %}selected{% endif %}>On Leave</option>
                 </select>
             </div>
             <div>
@@ -281,11 +285,26 @@
         teacherPlus2.classList.toggle('hidden', !isPlus2);
         teacherFaculty.disabled = !isPlus2;
         teacherShift.disabled   = !isPlus2;
+
+        if (isPlus2) {
+            teacherFaculty.setAttribute('required', 'required');
+        } else {
+            teacherFaculty.removeAttribute('required');
+        }
     }
 
     if (teachingLevel) {
         teachingLevel.addEventListener('change', toggleTeacherPlus2);
         toggleTeacherPlus2();
     }
+
+    // ── Default joining date to today if empty ────────────────────
+    (function setDefaultJoiningDate() {
+        const dateInput = document.getElementById('joiningDate');
+        if (dateInput && !dateInput.value) {
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+        }
+    })();
 </script>
 {% endblock %}

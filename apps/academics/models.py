@@ -1,7 +1,6 @@
 from django.db import models
+from django.conf import settings
 
-
-from django.db import models
 from django.core.exceptions import ValidationError
 
 from apps.teachers.models import Teacher
@@ -313,7 +312,6 @@ class TeacherSubjectAssignment(TimeStampedModel):
 
 
 
-from django.conf import settings
 
 class Term(TimeStampedModel):
     name = models.CharField(max_length=50) # e.g. "First Term", "Final Term"
@@ -331,8 +329,19 @@ class Term(TimeStampedModel):
 
 
 class Exam(TimeStampedModel):
+    EXAM_TYPE_CHOICES = (
+        ('first_term', 'First Terminal'),
+        ('second_term', 'Second Terminal'),
+        ('third_term', 'Third Terminal'),
+        ('final_exam', 'Final Examination'),
+        ('unit_test', 'Unit Test'),
+        ('monthly_test', 'Monthly Test'),
+    )
+
     name = models.CharField(max_length=100) # e.g. "First Term Examination"
-    term = models.ForeignKey(Term, on_delete=models.CASCADE, related_name='exams')
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name='exams', null=True, blank=True)
+    term = models.ForeignKey(Term, on_delete=models.CASCADE, related_name='exams', null=True, blank=True)
+    exam_type = models.CharField(max_length=30, choices=EXAM_TYPE_CHOICES, default='first_term')
     start_date = models.DateField()
     end_date = models.DateField()
     is_published = models.BooleanField(default=False)
@@ -342,7 +351,8 @@ class Exam(TimeStampedModel):
         ordering = ['start_date']
 
     def __str__(self):
-        return f"{self.name} - {self.term}"
+        year_str = f" ({self.academic_year.name})" if self.academic_year else ""
+        return f"{self.name}{year_str}"
 
 
 class Assessment(TimeStampedModel):
@@ -373,6 +383,7 @@ class Assessment(TimeStampedModel):
 
 
 class MarksEntry(TimeStampedModel):
+    """Legacy assessment-level marks entry model."""
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name='marks_entries')
     student = models.ForeignKey('students.Student', on_delete=models.CASCADE, related_name='marks_entries')
     marks_obtained = models.DecimalField(max_digits=5, decimal_places=2)
@@ -384,8 +395,8 @@ class MarksEntry(TimeStampedModel):
 
     class Meta:
         unique_together = ('assessment', 'student')
-        verbose_name = "Marks Entry"
-        verbose_name_plural = "Marks Entries"
+        verbose_name = "Legacy Assessment Marks Entry"
+        verbose_name_plural = "Legacy Assessment Marks Entries"
 
     def clean(self):
         if self.marks_obtained is not None and self.assessment_id:
@@ -396,6 +407,85 @@ class MarksEntry(TimeStampedModel):
 
     def __str__(self):
         return f"{self.student.user.get_full_name()} - {self.assessment.name}: {self.marks_obtained}/{self.assessment.max_marks}"
+
+
+class MarkEntry(TimeStampedModel):
+    """
+    Comprehensive Term/Exam Mark Entry model supporting Theory, Practical,
+    Percentage, Auto Grade, and Verification/Draft status per Student, Subject,
+    Exam and Academic Year.
+    """
+    STATUS_CHOICES = (
+        ('draft', 'Draft'),
+        ('submitted', 'Submitted'),
+        ('published', 'Published'),
+    )
+
+    student = models.ForeignKey(
+        'students.Student', on_delete=models.CASCADE, related_name='mark_entries'
+    )
+    academic_year = models.ForeignKey(
+        AcademicYear, on_delete=models.CASCADE, related_name='mark_entries'
+    )
+    school_class = models.ForeignKey(
+        SchoolClass, on_delete=models.CASCADE, related_name='mark_entries'
+    )
+    section = models.ForeignKey(
+        Section, on_delete=models.CASCADE, related_name='mark_entries',
+        blank=True, null=True
+    )
+    subject = models.ForeignKey(
+        Subject, on_delete=models.CASCADE, related_name='mark_entries'
+    )
+    exam = models.ForeignKey(
+        Exam, on_delete=models.CASCADE, related_name='mark_entries'
+    )
+    theory_marks = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0.00, blank=True, null=True
+    )
+    practical_marks = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0.00, blank=True, null=True
+    )
+    total_marks = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0.00
+    )
+    percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0.00
+    )
+    grade = models.CharField(max_length=5, blank=True, null=True)
+    remarks = models.CharField(max_length=255, blank=True, null=True)
+    entered_by = models.ForeignKey(
+        Teacher, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='entered_mark_entries'
+    )
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default='draft'
+    )
+
+    class Meta:
+        ordering = ['student__roll_no', 'student__user__first_name']
+        verbose_name = "Mark Entry"
+        verbose_name_plural = "Mark Entries"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'subject', 'exam', 'academic_year'],
+                name='unique_student_subject_exam_year'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['academic_year', 'school_class', 'section', 'subject', 'exam']),
+            models.Index(fields=['student', 'academic_year']),
+        ]
+
+    def clean(self):
+        if self.theory_marks and self.theory_marks < 0:
+            raise ValidationError("Theory marks cannot be negative.")
+        if self.practical_marks and self.practical_marks < 0:
+            raise ValidationError("Practical marks cannot be negative.")
+
+    def __str__(self):
+        student_name = self.student.user.get_full_name() if self.student and self.student.user else "Student"
+        return f"{student_name} - {self.subject.name} ({self.exam.name}): {self.total_marks} [{self.grade}]"
 
 
 class GradeScale(TimeStampedModel):
@@ -433,3 +523,102 @@ class StudentEvaluation(TimeStampedModel):
 
     def __str__(self):
         return f"{self.student.student_id} Evaluation - Status: {self.get_status_display()}"
+
+
+# ---------------------------------------------------------------------------
+# Class Timetable
+# ---------------------------------------------------------------------------
+
+class ClassTimetable(TimeStampedModel):
+    DAY_CHOICES = (
+        ('sunday', 'Sunday'),
+        ('monday', 'Monday'),
+        ('tuesday', 'Tuesday'),
+        ('wednesday', 'Wednesday'),
+        ('thursday', 'Thursday'),
+        ('friday', 'Friday'),
+        ('saturday', 'Saturday'),
+    )
+
+    academic_year = models.ForeignKey(
+        AcademicYear, on_delete=models.CASCADE, related_name='class_timetables'
+    )
+    school_class = models.ForeignKey(
+        SchoolClass, on_delete=models.CASCADE, related_name='class_timetables'
+    )
+    section = models.ForeignKey(
+        Section, on_delete=models.CASCADE, related_name='class_timetables',
+        blank=True, null=True,
+        help_text="Optional section for this timetable slot."
+    )
+    subject = models.ForeignKey(
+        Subject, on_delete=models.CASCADE, related_name='class_timetables'
+    )
+    teacher = models.ForeignKey(
+        Teacher, on_delete=models.CASCADE, related_name='class_timetables',
+        blank=True, null=True,
+        help_text="Assigned subject teacher for this time slot."
+    )
+    day_of_week = models.CharField(max_length=15, choices=DAY_CHOICES)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    room_number = models.CharField(max_length=30, blank=True, null=True)
+
+    class Meta:
+        ordering = ['academic_year', 'school_class', 'section', 'day_of_week', 'start_time']
+        verbose_name = "Class Timetable"
+        verbose_name_plural = "Class Timetables"
+
+    def clean(self):
+        if self.start_time and self.end_time and self.end_time <= self.start_time:
+            raise ValidationError("End time must be after start time.")
+        if self.section_id and self.section.school_class_id != self.school_class_id:
+            raise ValidationError("Selected section does not belong to the selected class.")
+
+    def __str__(self):
+        sec = f" - {self.section.name}" if self.section else ""
+        return f"{self.school_class.name}{sec} | {self.get_day_of_week_display()} ({self.start_time.strftime('%H:%M')} - {self.end_time.strftime('%H:%M')}) - {self.subject.name}"
+
+
+# ---------------------------------------------------------------------------
+# Exam Schedule
+# ---------------------------------------------------------------------------
+
+class ExamSchedule(TimeStampedModel):
+    exam = models.ForeignKey(
+        Exam, on_delete=models.CASCADE, related_name='schedules'
+    )
+    school_class = models.ForeignKey(
+        SchoolClass, on_delete=models.CASCADE, related_name='exam_schedules'
+    )
+    section = models.ForeignKey(
+        Section, on_delete=models.CASCADE, related_name='exam_schedules',
+        blank=True, null=True,
+        help_text="Optional section for this exam schedule."
+    )
+    subject = models.ForeignKey(
+        Subject, on_delete=models.CASCADE, related_name='exam_schedules'
+    )
+    exam_date = models.DateField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    room_number = models.CharField(max_length=50, blank=True, null=True)
+    max_marks = models.DecimalField(max_digits=5, decimal_places=2, default=100.00)
+    pass_marks = models.DecimalField(max_digits=5, decimal_places=2, default=40.00)
+
+    class Meta:
+        ordering = ['exam_date', 'start_time']
+        verbose_name = "Exam Schedule"
+        verbose_name_plural = "Exam Schedules"
+
+    def clean(self):
+        if self.start_time and self.end_time and self.end_time <= self.start_time:
+            raise ValidationError("End time must be after start time.")
+        if self.pass_marks and self.max_marks and self.pass_marks > self.max_marks:
+            raise ValidationError("Pass marks cannot be greater than max marks.")
+        if self.section_id and self.section.school_class_id != self.school_class_id:
+            raise ValidationError("Selected section does not belong to the selected class.")
+
+    def __str__(self):
+        sec = f" - {self.section.name}" if self.section else ""
+        return f"{self.exam.name} | Class {self.school_class.name}{sec} - {self.subject.name} ({self.exam_date})"

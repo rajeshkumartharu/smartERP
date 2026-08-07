@@ -1,0 +1,136 @@
+{% extends "base/teacher_base.html" %}
+{% load static %}
+
+{% block title %}Edit Mark Entry | SmartSchool ERP{% endblock %}
+{% block breadcrumb %}Edit Marks{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- ============================ Page Header ============================ -->
+    <div class="flex items-center justify-between">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 rounded-md">Mark Management</span>
+                <h1 class="serif text-2xl font-extrabold text-slate-900 tracking-tight">Edit Mark Record</h1>
+            </div>
+            <p class="text-sm text-slate-500 mt-1">Updating marks for {{ mark_entry.student.user.get_full_name|default:mark_entry.student.user.username }} (Roll: {{ mark_entry.student.roll_no|default:"N/A" }})</p>
+        </div>
+
+        <a href="{% url 'marks_verify' %}" class="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Back to Verification
+        </a>
+    </div>
+
+    <!-- Django Messages -->
+    {% if messages %}
+        {% for m in messages %}
+            <div class="rounded-xl p-4 text-sm font-semibold border {% if m.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-700{% else %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %} flex items-center justify-between">
+                <span>{{ m }}</span>
+                <button type="button" class="text-slate-400 hover:text-slate-600" onclick="this.parentElement.remove()">✕</button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- ============================ Form Card ============================ -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+        <form method="POST" action="" class="space-y-6">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Student (Disabled View) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Student</label>
+                    <input type="text" disabled value="{{ mark_entry.student.user.get_full_name }} (Roll: {{ mark_entry.student.roll_no }})"
+                           class="w-full rounded-lg border-slate-300 bg-slate-100 text-sm font-semibold text-slate-700 shadow-sm">
+                    <div class="hidden">{{ form.student }}</div>
+                </div>
+
+                <!-- Academic Year -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Academic Year</label>
+                    {{ form.academic_year }}
+                    {% if form.academic_year.errors %}<p class="text-xs text-red-500 mt-1">{{ form.academic_year.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Class -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Class</label>
+                    {{ form.school_class }}
+                    {% if form.school_class.errors %}<p class="text-xs text-red-500 mt-1">{{ form.school_class.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Section -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Section</label>
+                    {{ form.section }}
+                    {% if form.section.errors %}<p class="text-xs text-red-500 mt-1">{{ form.section.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Subject -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Subject</label>
+                    {{ form.subject }}
+                    {% if form.subject.errors %}<p class="text-xs text-red-500 mt-1">{{ form.subject.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Exam -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Exam</label>
+                    {{ form.exam }}
+                    {% if form.exam.errors %}<p class="text-xs text-red-500 mt-1">{{ form.exam.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Theory Marks -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Theory Marks</label>
+                    {{ form.theory_marks }}
+                    {% if form.theory_marks.errors %}<p class="text-xs text-red-500 mt-1">{{ form.theory_marks.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Practical Marks -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Practical Marks</label>
+                    {{ form.practical_marks }}
+                    {% if form.practical_marks.errors %}<p class="text-xs text-red-500 mt-1">{{ form.practical_marks.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Remarks -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Remarks</label>
+                    {{ form.remarks }}
+                    {% if form.remarks.errors %}<p class="text-xs text-red-500 mt-1">{{ form.remarks.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Status</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}<p class="text-xs text-red-500 mt-1">{{ form.status.errors.0 }}</p>{% endif %}
+                </div>
+
+            </div>
+
+            <!-- Submit Button Footer -->
+            <div class="pt-6 border-t border-slate-200 flex items-center justify-end gap-3">
+                <a href="{% url 'marks_verify' %}" class="text-sm font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-lg transition">
+                    Cancel
+                </a>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition shadow-md shadow-indigo-500/20">
+                    Save Mark Entry
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

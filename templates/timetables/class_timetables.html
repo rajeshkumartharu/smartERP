@@ -1,0 +1,313 @@
+{% extends "base/admin_base.html" %}
+
+{% block title %}Class Timetables · SmartSchool{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-bold text-slate-800">Class Timetables & Schedules</h1>
+      <p class="text-xs text-slate-500 mt-1">Manage weekly class time slots, subject schedules, assigned teachers, and room numbers.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+        Total Time Slots: <strong class="text-slate-800">{{ timetables|length }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  {% if messages %}
+  <div class="space-y-2">
+      {% for message in messages %}
+      <div class="p-3 rounded-lg text-xs font-medium border {% if message.tags == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}">
+          {{ message }}
+      </div>
+      {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Add / Edit Form Card -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+    <h2 class="text-xs font-bold tracking-wider uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
+      {% if editing_timetable %}Edit Timetable Slot{% else %}Add Timetable Slot{% endif %}
+    </h2>
+
+    <form method="POST" action="{% if editing_timetable %}{% url 'class_timetable_edit' editing_timetable.id %}{% else %}{% url 'class_timetable' %}{% endif %}" class="space-y-4" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="p-3 rounded-lg text-xs bg-red-50 border border-red-200 text-red-700 space-y-1">
+          {% for err in form.non_field_errors %}
+            <p>{{ err }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Academic Year</label>
+          {{ form.academic_year }}
+          {% if form.academic_year.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.academic_year.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Class</label>
+          {{ form.school_class }}
+          {% if form.school_class.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.school_class.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Section</label>
+          {{ form.section }}
+          {% if form.section.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.section.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Subject</label>
+          {{ form.subject }}
+          {% if form.subject.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.subject.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Teacher</label>
+          {{ form.teacher }}
+          {% if form.teacher.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.teacher.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Day of Week</label>
+          {{ form.day_of_week }}
+          {% if form.day_of_week.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.day_of_week.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Start Time</label>
+          {{ form.start_time }}
+          {% if form.start_time.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.start_time.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">End Time</label>
+          {{ form.end_time }}
+          {% if form.end_time.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.end_time.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Room / Hall</label>
+          {{ form.room_number }}
+          {% if form.room_number.errors %}
+            <p class="text-xs text-red-500 mt-1">{{ form.room_number.errors.0 }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="py-2.5 px-6 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+          {% if editing_timetable %}Update Slot{% else %}Add Timetable Slot{% endif %}
+        </button>
+        {% if editing_timetable %}
+        <a href="{% url 'class_timetable' %}" class="py-2.5 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Filter Header -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-2">
+      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+      <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Filter Timetable</span>
+    </div>
+
+    <form method="GET" class="flex flex-wrap items-center gap-3">
+      <!-- Filter Academic Year -->
+      <select name="academic_year" onchange="this.form.submit()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+        <option value="">All Academic Years</option>
+        {% for yr in academic_years %}
+          <option value="{{ yr.id }}" {% if selected_year == yr.id %}selected{% endif %}>{{ yr.name }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Filter Class -->
+      <select name="school_class" onchange="this.form.submit()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+        <option value="">All Classes</option>
+        {% for cls in school_classes %}
+          <option value="{{ cls.id }}" {% if selected_class == cls.id %}selected{% endif %}>Class {{ cls.name }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Filter Section -->
+      <select name="section" onchange="this.form.submit()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+        <option value="">All Sections</option>
+        {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section == sec.id %}selected{% endif %}>Class {{ sec.school_class.name }} - Sec {{ sec.name }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Filter Day -->
+      <select name="day_of_week" onchange="this.form.submit()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+        <option value="">All Days</option>
+        {% for day_code, day_name in days_choices %}
+          <option value="{{ day_code }}" {% if selected_day == day_code %}selected{% endif %}>{{ day_name }}</option>
+        {% endfor %}
+      </select>
+
+      {% if selected_year or selected_class or selected_section or selected_day %}
+        <a href="{% url 'class_timetable' %}" class="text-xs text-rose-600 hover:underline font-semibold px-2">Reset Filters</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Tabular Class Routine Matrix -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Class Routine Matrix (Tabular Format)</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Weekly routine matrix mapping time periods against days of the week.</p>
+      </div>
+      <span class="text-xs font-semibold px-2.5 py-1 rounded bg-brand-50 text-brand-700 border border-brand-100">
+        Periods: {{ routine_matrix|length }}
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="bg-slate-100/80 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+            <th class="px-4 py-3 text-center w-36 bg-slate-200/50 border-r border-slate-200">Time Period</th>
+            {% for day in timetable_days %}
+              <th class="px-3 py-3 text-center border-r border-slate-200 min-w-[140px] last:border-r-0">{{ day.name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          {% for period in routine_matrix %}
+          <tr class="hover:bg-slate-50/60 transition-colors">
+            <!-- Period Column -->
+            <td class="px-4 py-3 font-bold text-brand-700 bg-slate-50/80 border-r border-slate-200 whitespace-nowrap text-center align-middle">
+              {{ period.start_time|time:"H:i" }} - {{ period.end_time|time:"H:i" }}
+            </td>
+
+            <!-- Days Columns -->
+            {% for day_data in period.days %}
+            <td class="p-2 border-r border-slate-200 align-top last:border-r-0">
+              {% for slot in day_data.slots %}
+              <div class="bg-white border border-slate-200 rounded-lg p-2 shadow-2xs space-y-1 mb-1 last:mb-0 hover:border-brand-300">
+                <div class="font-bold text-xs text-slate-800">{{ slot.subject.name }}</div>
+                <div class="text-[10px] text-brand-700 font-semibold bg-brand-50 px-1.5 py-0.5 rounded inline-block">
+                  Class {{ slot.school_class.name }}{% if slot.section %} - {{ slot.section.name }}{% endif %}
+                </div>
+                {% if slot.teacher %}
+                  <div class="text-[10px] text-slate-500 truncate flex items-center gap-1">
+                    <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    {{ slot.teacher.user.get_full_name|default:slot.teacher.user.username }}
+                  </div>
+                {% endif %}
+                {% if slot.room_number %}
+                  <div class="text-[10px] text-slate-400">Rm: {{ slot.room_number }}</div>
+                {% endif %}
+                <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 text-[10px]">
+                  <a href="{% url 'class_timetable_edit' slot.id %}" class="text-brand-600 font-semibold">Edit</a>
+                  <form method="POST" action="{% url 'academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete slot?');" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="text-red-500">Delete</button>
+                  </form>
+                </div>
+              </div>
+              {% empty %}
+              <div class="text-[11px] text-slate-300 text-center py-4 italic font-normal">-</div>
+              {% endfor %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-slate-400 font-medium">
+              No periods scheduled in routine matrix.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detailed Table List View -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-6">
+    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">All Scheduled Timetable Slots</h3>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead class="bg-slate-50 text-slate-500 font-medium uppercase tracking-wide border-b border-slate-100">
+          <tr>
+            <th class="text-left px-4 py-3">Day</th>
+            <th class="text-left px-4 py-3">Time</th>
+            <th class="text-left px-4 py-3">Class & Section</th>
+            <th class="text-left px-4 py-3">Subject</th>
+            <th class="text-left px-4 py-3">Teacher</th>
+            <th class="text-left px-4 py-3">Room</th>
+            <th class="text-left px-4 py-3">Academic Year</th>
+            <th class="text-right px-4 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for slot in timetables %}
+          <tr class="hover:bg-slate-50 {% if editing_timetable and editing_timetable.id == slot.id %}bg-amber-50/50{% endif %}">
+            <td class="px-4 py-3 font-semibold text-slate-700 capitalize">{{ slot.get_day_of_week_display }}</td>
+            <td class="px-4 py-3 font-bold text-brand-600">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">
+              Class {{ slot.school_class.name }}{% if slot.section %} - Section {{ slot.section.name }}{% endif %}
+            </td>
+            <td class="px-4 py-3 font-medium text-slate-800">{{ slot.subject.name }}</td>
+            <td class="px-4 py-3 text-slate-600">
+              {% if slot.teacher %}
+                {{ slot.teacher.user.get_full_name|default:slot.teacher.user.username }}
+              {% else %}
+                <span class="text-slate-400 italic">Unassigned</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-slate-600">{{ slot.room_number|default:"-" }}</td>
+            <td class="px-4 py-3 text-slate-500">{{ slot.academic_year.name }}</td>
+            <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
+              <a href="{% url 'class_timetable_edit' slot.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+              <form method="POST" action="{% url 'academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete this timetable slot?');" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-slate-400 font-medium">
+              No timetable slots recorded.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

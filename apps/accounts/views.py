@@ -393,22 +393,37 @@ def register_teacher(request):
         if user_form.is_valid() and profile_form.is_valid():
             try:
                 _create_user_and_profile(request, 'teacher', user_form, profile_form)
-                messages.success(request, "Teacher account created successfully.")
                 return redirect('register_teacher')
 
             except Exception as exc:
                 messages.error(request, f"Error creating teacher account: {exc}")
 
         else:
-            # helpful while debugging
-            print("USER FORM ERRORS:", user_form.errors)
-            print("TEACHER FORM ERRORS:", profile_form.errors)
+            combined_errors = {}
+            for prefix_label, form in (
+                ("User", user_form),
+                ("Teacher profile", profile_form),
+            ):
+                if form is None:
+                    continue
+                for field, errs in form.errors.items():
+                    label = field if field != "__all__" else "General"
+                    combined_errors[f"{prefix_label} — {label}"] = errs
 
-        return render(
-            request,
-            'auth/register_teacher.html',
-            _registration_context(user_form, profile_form)
-        )
+            messages.error(
+                request,
+                "Please fix the errors highlighted below before submitting."
+            )
+
+            return render(
+                request,
+                'auth/register_teacher.html',
+                {
+                    'user_form': user_form,
+                    'profile_form': profile_form,
+                    'error': combined_errors,
+                }
+            )
 
     return render(
         request,

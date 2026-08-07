@@ -89,7 +89,11 @@ class Student(models.Model):
             last_student = Student.objects.order_by('-id').first()
 
             if last_student and last_student.student_id:
-                last_number = int(last_student.student_id.replace('STD', ''))
+                try:
+                    digits = ''.join(filter(str.isdigit, last_student.student_id))
+                    last_number = int(digits) if digits else 0
+                except (ValueError, TypeError):
+                    last_number = 0
                 new_number = last_number + 1
             else:
                 new_number = 1

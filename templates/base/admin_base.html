@@ -478,7 +478,7 @@
       <div class="nav-sub">
         <a href="{% url 'student_list' %}" class="{% if request.resolver_match.url_name == 'student_list' %}active{% endif %}">All Students</a>
         <a href="{% url 'register_student' %}" class="{% if request.resolver_match.url_name == 'student_add' %}active{% endif %}">Add Student</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'student_bulk_import' %}active{% endif %}">Bulk Import Students</a>
+        <a href="{% url 'import_students' %}" class="{% if request.resolver_match.url_name == 'import_students' %}active{% endif %}">Bulk Import Students</a>
         <a href="" class="{% if request.resolver_match.url_name == 'student_promotion' %}active{% endif %}">Student Promotion</a>
         <a href="" class="{% if request.resolver_match.url_name == 'student_alumni' %}active{% endif %}">Alumni / Inactive Students</a>
       </div>
@@ -505,7 +505,6 @@
       <div class="nav-sub">
         <a href="{% url 'teacher_list' %}" class="{% if request.resolver_match.url_name == 'teacher_list' %}active{% endif %}">All Teachers</a>
         <a href="{% url 'register_teacher' %}" class="{% if request.resolver_match.url_name == 'teacher_add' %}active{% endif %}">Add Teacher</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'teacher_assignment' %}active{% endif %}">Teacher Assignment</a>
       </div>
     </div>
 
@@ -518,8 +517,6 @@
       </button>
       <div class="nav-sub">
         <a href="{% url 'user_list' %}" class="{% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">All Users</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'user_create' %}active{% endif %}">Create User</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'admin_user_list' %}active{% endif %}">Admin Users</a>
         <a href="" class="{% if request.resolver_match.url_name == 'password_reset_requests' %}active{% endif %}">Reset Password Requests</a>
         <a href="" class="{% if request.resolver_match.url_name == 'access_control' %}active{% endif %}">Access Control</a>
       </div>
@@ -541,7 +538,8 @@
         <a href="{% url 'shift_list' %}" class="{% if request.resolver_match.url_name == 'shift_list' %}active{% endif %}">Shifts</a>
         <a href="{% url 'subject_list' %}" class="{% if request.resolver_match.url_name == 'subject_list' %}active{% endif %}">Subjects</a>
         <a href="{% url 'subject_class_mapping_list' %}" class="{% if request.resolver_match.url_name == 'subject_class_mapping' %}active{% endif %}">Subject-Class Mapping</a>
-        <a href="{% url 'teacher_subject_assignment_list' %}" class="{% if request.resolver_match.url_name == 'teacher_subject_assignment' %}active{% endif %}">Teacher Subject Assignment</a>
+        <a href="{% url 'teacher_subject_assignment_list' %}" class="{% if request.resolver_match.url_name == 'teacher_subject_assignment_list' %}active{% endif %}">Teacher Subject Assignment</a>
+        <a href="{% url 'assigned_class_teacher' %}" class="{% if request.resolver_match.url_name == 'assigned_class_teacher' %}active{% endif %}">Assigned Class Teacher</a>
       </div>
     </div>
 
@@ -553,9 +551,9 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'class_timetable' %}active{% endif %}">Class Timetable</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}">Teacher Timetable</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'exam_schedule' %}active{% endif %}">Exam Schedule</a>
+        <a href="{% url 'class_timetable' %}" class="{% if request.resolver_match.url_name == 'class_timetable' %}active{% endif %}">Class Timetable</a>
+        <a href="{% url 'teacher_timetable' %}" class="{% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}">Teacher Timetable</a>
+        <a href="{% url 'exam_schedule' %}" class="{% if request.resolver_match.url_name == 'exam_schedule' %}active{% endif %}">Exam Schedule</a>
       </div>
     </div>
 

@@ -4,6 +4,10 @@ from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 
 from apps.core.decorators import role_required
+from apps.attendances.models import ClassTeacherAssignment
+from apps.teachers.models import Teacher
+from apps.academics.models import MarksEntry
+
 
 from .models import (
     AcademicYear,
@@ -15,6 +19,9 @@ from .models import (
     Subject,
     SubjectClassMapping,
     TeacherSubjectAssignment,
+    ClassTimetable,
+    Exam,
+    ExamSchedule,
 )
 from .forms import (
     AcademicYearForm,
@@ -26,6 +33,9 @@ from .forms import (
     SubjectForm,
     SubjectClassMappingForm,
     TeacherSubjectAssignmentForm,
+    ClassTeacherAssignmentForm,
+    ClassTimetableForm,
+    ExamScheduleForm,
 )
 
 
@@ -658,7 +668,448 @@ def teacher_subject_assignment_edit(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Shared delete view (used by all 9 tables' row "Delete" buttons)
+# 10. Assigned Class Teacher
+# ---------------------------------------------------------------------------
+
+@role_required('admin')
+def assigned_class_teacher_list(request):
+    """
+    List all class teacher assignments and create a new assignment.
+    """
+    active_year = AcademicYear.objects.filter(is_current=True).first() or AcademicYear.objects.order_by('-start_date').first()
+
+    qs = ClassTeacherAssignment.objects.select_related(
+        'teacher', 'teacher__user', 'school_class', 'section', 'academic_year'
+    ).order_by('-academic_year__start_date', 'school_class__order', 'section__name')
+
+    year_id = request.GET.get('academic_year')
+    class_id = request.GET.get('school_class')
+
+    if year_id:
+        qs = qs.filter(academic_year_id=year_id)
+    if class_id:
+        qs = qs.filter(school_class_id=class_id)
+
+    if request.method == 'POST':
+        form = ClassTeacherAssignmentForm(request.POST)
+        if form.is_valid():
+            try:
+                obj = form.save()
+                messages.success(request, f"Successfully assigned '{obj.teacher}' as Class Teacher for {obj.school_class} {obj.section.name}.")
+                return redirect(request.path)
+            except Exception as exc:
+                messages.error(request, f"Error saving assignment: {exc}")
+        else:
+            messages.error(request, "Please check the form inputs for errors.")
+    else:
+        initial = {}
+        if active_year:
+            initial['academic_year'] = active_year
+        form = ClassTeacherAssignmentForm(initial=initial)
+
+    context = {
+        'form': form,
+        'assignments': qs,
+        'editing_assignment': None,
+        'academic_years': AcademicYear.objects.all(),
+        'school_classes': SchoolClass.objects.all(),
+        'selected_year': int(year_id) if year_id and year_id.isdigit() else None,
+        'selected_class': int(class_id) if class_id and class_id.isdigit() else None,
+        'active_page': 'assigned_class_teacher',
+    }
+    return render(request, 'academics/assigned_class_teacher.html', context)
+
+
+@role_required('admin')
+def assigned_class_teacher_edit(request, pk):
+    """
+    Update an existing class teacher assignment.
+    """
+    assign_obj = get_object_or_404(ClassTeacherAssignment, pk=pk)
+
+    if request.method == "POST":
+        form = ClassTeacherAssignmentForm(request.POST, instance=assign_obj)
+        if form.is_valid():
+            try:
+                form.save()
+                messages.success(request, f"Updated Class Teacher assignment for {assign_obj.school_class} {assign_obj.section.name}.")
+                return redirect("assigned_class_teacher")
+            except Exception as exc:
+                messages.error(request, f"Error updating assignment: {exc}")
+        else:
+            messages.error(request, "Please fix errors in the assignment form.")
+    else:
+        form = ClassTeacherAssignmentForm(instance=assign_obj)
+
+    qs = ClassTeacherAssignment.objects.select_related(
+        'teacher', 'teacher__user', 'school_class', 'section', 'academic_year'
+    ).order_by('-academic_year__start_date', 'school_class__order', 'section__name')
+
+    context = {
+        'form': form,
+        'assignments': qs,
+        'editing_assignment': assign_obj,
+        'academic_years': AcademicYear.objects.all(),
+        'school_classes': SchoolClass.objects.all(),
+        'active_page': 'assigned_class_teacher',
+    }
+    return render(request, 'academics/assigned_class_teacher.html', context)
+
+
+# ---------------------------------------------------------------------------
+# 11. Class Timetable
+# ---------------------------------------------------------------------------
+
+@role_required('admin', 'teacher')
+def class_timetable_list(request):
+    """
+    List class timetables and create a new timetable slot.
+    """
+    active_year = AcademicYear.objects.filter(is_current=True).first() or AcademicYear.objects.order_by('-start_date').first()
+
+    qs = ClassTimetable.objects.select_related(
+        'academic_year', 'school_class', 'section', 'subject', 'teacher', 'teacher__user'
+    ).order_by('day_of_week', 'start_time')
+
+    year_id = request.GET.get('academic_year')
+    class_id = request.GET.get('school_class')
+    section_id = request.GET.get('section')
+    day = request.GET.get('day_of_week')
+
+    if year_id:
+        qs = qs.filter(academic_year_id=year_id)
+    elif active_year:
+        qs = qs.filter(academic_year=active_year)
+
+    if class_id:
+        qs = qs.filter(school_class_id=class_id)
+    if section_id:
+        qs = qs.filter(section_id=section_id)
+    if day:
+        qs = qs.filter(day_of_week=day)
+
+    if request.method == 'POST':
+        form = ClassTimetableForm(request.POST)
+        if form.is_valid():
+            try:
+                obj = form.save()
+                messages.success(request, f"Timetable slot added for Class {obj.school_class.name} - {obj.subject.name}.")
+                return redirect(request.path)
+            except Exception as exc:
+                messages.error(request, f"Error saving timetable slot: {exc}")
+        else:
+            messages.error(request, "Please check the form inputs for errors.")
+    else:
+        initial = {}
+        if active_year:
+            initial['academic_year'] = active_year
+        if class_id:
+            initial['school_class'] = class_id
+        if section_id:
+            initial['section'] = section_id
+        form = ClassTimetableForm(initial=initial)
+
+    # Group timetable slots by day of week for weekly schedule grid display
+    days_order = [
+        ('sunday', 'Sunday'),
+        ('monday', 'Monday'),
+        ('tuesday', 'Tuesday'),
+        ('wednesday', 'Wednesday'),
+        ('thursday', 'Thursday'),
+        ('friday', 'Friday'),
+        ('saturday', 'Saturday'),
+    ]
+    slots_by_day = {d[0]: [] for d in days_order}
+    for slot in qs:
+        if slot.day_of_week in slots_by_day:
+            slots_by_day[slot.day_of_week].append(slot)
+
+    timetable_days = [
+        {'code': code, 'name': name, 'slots': slots_by_day[code]}
+        for code, name in days_order
+    ]
+
+    # Build routine matrix: distinct time periods (rows) x days of week (columns)
+    distinct_slots = sorted(list({(s.start_time, s.end_time) for s in qs}), key=lambda x: x[0])
+    routine_matrix = []
+    for start, end in distinct_slots:
+        row_days = []
+        for code, name in days_order:
+            slots_matching = [s for s in qs if s.day_of_week == code and s.start_time == start and s.end_time == end]
+            row_days.append({
+                'day_code': code,
+                'day_name': name,
+                'slots': slots_matching
+            })
+        routine_matrix.append({
+            'start_time': start,
+            'end_time': end,
+            'days': row_days
+        })
+
+    context = {
+        'form': form,
+        'timetables': qs,
+        'timetable_days': timetable_days,
+        'routine_matrix': routine_matrix,
+        'editing_timetable': None,
+        'academic_years': AcademicYear.objects.all(),
+        'school_classes': SchoolClass.objects.all(),
+        'sections': Section.objects.select_related('school_class').all(),
+        'days_choices': ClassTimetable.DAY_CHOICES,
+        'selected_year': int(year_id) if year_id and year_id.isdigit() else (active_year.id if active_year else None),
+        'selected_class': int(class_id) if class_id and class_id.isdigit() else None,
+        'selected_section': int(section_id) if section_id and section_id.isdigit() else None,
+        'selected_day': day,
+        'active_page': 'class_timetable',
+    }
+    return render(request, 'timetables/class_timetables.html', context)
+
+
+@role_required('admin')
+def class_timetable_edit(request, pk):
+    """
+    Update an existing timetable slot.
+    """
+    timetable_obj = get_object_or_404(ClassTimetable, pk=pk)
+
+    if request.method == "POST":
+        form = ClassTimetableForm(request.POST, instance=timetable_obj)
+        if form.is_valid():
+            try:
+                form.save()
+                messages.success(request, "Timetable slot updated successfully.")
+                return redirect("class_timetable")
+            except Exception as exc:
+                messages.error(request, f"Error updating timetable slot: {exc}")
+        else:
+            messages.error(request, "Please fix errors in the timetable form.")
+    else:
+        form = ClassTimetableForm(instance=timetable_obj)
+
+    qs = ClassTimetable.objects.select_related(
+        'academic_year', 'school_class', 'section', 'subject', 'teacher', 'teacher__user'
+    ).order_by('day_of_week', 'start_time')
+
+    days_order = [
+        ('sunday', 'Sunday'),
+        ('monday', 'Monday'),
+        ('tuesday', 'Tuesday'),
+        ('wednesday', 'Wednesday'),
+        ('thursday', 'Thursday'),
+        ('friday', 'Friday'),
+        ('saturday', 'Saturday'),
+    ]
+    slots_by_day = {d[0]: [] for d in days_order}
+    for slot in qs:
+        if slot.day_of_week in slots_by_day:
+            slots_by_day[slot.day_of_week].append(slot)
+
+    timetable_days = [
+        {'code': code, 'name': name, 'slots': slots_by_day[code]}
+        for code, name in days_order
+    ]
+
+    distinct_slots = sorted(list({(s.start_time, s.end_time) for s in qs}), key=lambda x: x[0])
+    routine_matrix = []
+    for start, end in distinct_slots:
+        row_days = []
+        for code, name in days_order:
+            slots_matching = [s for s in qs if s.day_of_week == code and s.start_time == start and s.end_time == end]
+            row_days.append({
+                'day_code': code,
+                'day_name': name,
+                'slots': slots_matching
+            })
+        routine_matrix.append({
+            'start_time': start,
+            'end_time': end,
+            'days': row_days
+        })
+
+    context = {
+        'form': form,
+        'timetables': qs,
+        'timetable_days': timetable_days,
+        'routine_matrix': routine_matrix,
+        'editing_timetable': timetable_obj,
+        'academic_years': AcademicYear.objects.all(),
+        'school_classes': SchoolClass.objects.all(),
+        'sections': Section.objects.select_related('school_class').all(),
+        'days_choices': ClassTimetable.DAY_CHOICES,
+        'active_page': 'class_timetable',
+    }
+    return render(request, 'timetables/class_timetables.html', context)
+
+
+# ---------------------------------------------------------------------------
+# 12. Exam Schedule
+# ---------------------------------------------------------------------------
+
+@role_required('admin', 'teacher')
+def exam_schedule_list(request):
+    """
+    List exam schedules and create a new exam schedule entry.
+    """
+    qs = ExamSchedule.objects.select_related(
+        'exam', 'exam__term', 'exam__term__academic_year', 'school_class', 'section', 'subject'
+    ).order_by('exam_date', 'start_time')
+
+    exam_id = request.GET.get('exam')
+    class_id = request.GET.get('school_class')
+    section_id = request.GET.get('section')
+
+    if exam_id:
+        qs = qs.filter(exam_id=exam_id)
+    if class_id:
+        qs = qs.filter(school_class_id=class_id)
+    if section_id:
+        qs = qs.filter(section_id=section_id)
+
+    if request.method == 'POST':
+        form = ExamScheduleForm(request.POST)
+        if form.is_valid():
+            try:
+                obj = form.save()
+                messages.success(request, f"Exam schedule entry added for {obj.subject.name} - Class {obj.school_class.name}.")
+                return redirect(request.path)
+            except Exception as exc:
+                messages.error(request, f"Error saving exam schedule: {exc}")
+        else:
+            messages.error(request, "Please check the form inputs for errors.")
+    else:
+        initial = {}
+        if exam_id:
+            initial['exam'] = exam_id
+        if class_id:
+            initial['school_class'] = class_id
+        if section_id:
+            initial['section'] = section_id
+        form = ExamScheduleForm(initial=initial)
+
+    context = {
+        'form': form,
+        'schedules': qs,
+        'editing_schedule': None,
+        'exams': Exam.objects.select_related('term', 'term__academic_year').all(),
+        'school_classes': SchoolClass.objects.all(),
+        'sections': Section.objects.select_related('school_class').all(),
+        'selected_exam': int(exam_id) if exam_id and exam_id.isdigit() else None,
+        'selected_class': int(class_id) if class_id and class_id.isdigit() else None,
+        'selected_section': int(section_id) if section_id and section_id.isdigit() else None,
+        'active_page': 'exam_schedule',
+    }
+    return render(request, 'timetables/exam_schedule.html', context)
+
+
+@role_required('admin')
+def exam_schedule_edit(request, pk):
+    """
+    Update an existing exam schedule entry.
+    """
+    schedule_obj = get_object_or_404(ExamSchedule, pk=pk)
+
+    if request.method == "POST":
+        form = ExamScheduleForm(request.POST, instance=schedule_obj)
+        if form.is_valid():
+            try:
+                form.save()
+                messages.success(request, "Exam schedule updated successfully.")
+                return redirect("exam_schedule")
+            except Exception as exc:
+                messages.error(request, f"Error updating exam schedule: {exc}")
+        else:
+            messages.error(request, "Please fix errors in the form.")
+    else:
+        form = ExamScheduleForm(instance=schedule_obj)
+
+    qs = ExamSchedule.objects.select_related(
+        'exam', 'exam__term', 'exam__term__academic_year', 'school_class', 'section', 'subject'
+    ).order_by('exam_date', 'start_time')
+
+    context = {
+        'form': form,
+        'schedules': qs,
+        'editing_schedule': schedule_obj,
+        'exams': Exam.objects.select_related('term', 'term__academic_year').all(),
+        'school_classes': SchoolClass.objects.all(),
+        'sections': Section.objects.select_related('school_class').all(),
+        'active_page': 'exam_schedule',
+    }
+    return render(request, 'timetables/exam_schedule.html', context)
+
+
+# ---------------------------------------------------------------------------
+# 13. Teacher Timetable
+# ---------------------------------------------------------------------------
+
+@role_required('admin', 'teacher')
+def teacher_timetable(request):
+    """
+    Display weekly timetable for a selected teacher.
+    """
+    active_year = AcademicYear.objects.filter(is_current=True).first() or AcademicYear.objects.order_by('-start_date').first()
+
+    teachers = Teacher.objects.select_related('user').all()
+    selected_teacher_id = request.GET.get('teacher')
+    selected_year_id = request.GET.get('academic_year')
+
+    selected_teacher = None
+    if selected_teacher_id and selected_teacher_id.isdigit():
+        selected_teacher = teachers.filter(id=selected_teacher_id).first()
+
+    # If logged in as teacher and no explicit selection made, default to current teacher
+    if not selected_teacher and hasattr(request.user, 'teacher_profile'):
+        selected_teacher = request.user.teacher_profile
+
+    # Fallback to first available teacher
+    if not selected_teacher and teachers.exists():
+        selected_teacher = teachers.first()
+
+    qs = ClassTimetable.objects.none()
+    if selected_teacher:
+        qs = ClassTimetable.objects.filter(teacher=selected_teacher).select_related(
+            'academic_year', 'school_class', 'section', 'subject'
+        ).order_by('day_of_week', 'start_time')
+
+        if selected_year_id and selected_year_id.isdigit():
+            qs = qs.filter(academic_year_id=selected_year_id)
+        elif active_year:
+            qs = qs.filter(academic_year=active_year)
+
+    days_order = [
+        ('sunday', 'Sunday'),
+        ('monday', 'Monday'),
+        ('tuesday', 'Tuesday'),
+        ('wednesday', 'Wednesday'),
+        ('thursday', 'Thursday'),
+        ('friday', 'Friday'),
+        ('saturday', 'Saturday'),
+    ]
+    slots_by_day = {d[0]: [] for d in days_order}
+    for slot in qs:
+        if slot.day_of_week in slots_by_day:
+            slots_by_day[slot.day_of_week].append(slot)
+
+    timetable_days = [
+        {'code': code, 'name': name, 'slots': slots_by_day[code]}
+        for code, name in days_order
+    ]
+
+    context = {
+        'teachers': teachers,
+        'selected_teacher': selected_teacher,
+        'academic_years': AcademicYear.objects.all(),
+        'selected_year': int(selected_year_id) if selected_year_id and selected_year_id.isdigit() else (active_year.id if active_year else None),
+        'timetable_days': timetable_days,
+        'timetables': qs,
+        'active_page': 'teacher_timetable',
+    }
+    return render(request, 'timetables/teacher_timetables.html', context)
+
+
+# ---------------------------------------------------------------------------
+# Shared delete view (used by all tables' row "Delete" buttons)
 # ---------------------------------------------------------------------------
 
 _DELETABLE_MODELS = {
@@ -671,6 +1122,9 @@ _DELETABLE_MODELS = {
     'subject': Subject,
     'subject-class-mapping': SubjectClassMapping,
     'teacher-subject-assignment': TeacherSubjectAssignment,
+    'class-teacher-assignment': ClassTeacherAssignment,
+    'class-timetable': ClassTimetable,
+    'exam-schedule': ExamSchedule,
 }
 
 
@@ -703,97 +1157,3 @@ def academics_delete(request, slug, pk):
 
     next_url = request.META.get('HTTP_REFERER')
     return redirect(next_url or 'admin_dashboard')
-
-
-@role_required('teacher', 'admin')
-def marks_entry(request):
-    from apps.academics.models import Assessment, MarksEntry
-    from apps.students.models import Student
-    # pyrefly: ignore [missing-import]
-    from apps.academics.services import create_marks_entry_bulk
-
-    assessments = Assessment.objects.select_related('subject', 'school_class', 'section', 'term').all()
-    if request.user.role == 'teacher':
-        try:
-            teacher = request.user.teacher_profile
-            assessments = assessments.filter(created_by=teacher)
-        except Exception:
-            assessments = assessments.none()
-
-    selected_assessment = None
-    students = []
-    existing_entries = {}
-
-    assessment_id = request.GET.get('assessment') or request.POST.get('assessment')
-    if assessment_id:
-        selected_assessment = get_object_or_404(Assessment, pk=assessment_id)
-        student_qs = Student.objects.filter(
-            school_class=selected_assessment.school_class,
-            status='active'
-        )
-        if selected_assessment.section:
-            student_qs = student_qs.filter(section=selected_assessment.section)
-        students = student_qs.select_related('user').order_by('roll_no', 'user__first_name')
-
-        entries = MarksEntry.objects.filter(assessment=selected_assessment)
-        existing_entries = {entry.student_id: entry for entry in entries}
-
-    if request.method == 'POST' and selected_assessment:
-        try:
-            marks_data = []
-            for student in students:
-                marks_val = request.POST.get(f'marks_{student.id}')
-                remarks = request.POST.get(f'remarks_{student.id}', '')
-                if marks_val is not None and marks_val.strip() != '':
-                    marks_data.append({
-                        'student_id': student.id,
-                        'marks_obtained': float(marks_val),
-                        'remarks': remarks
-                    })
-            
-            create_marks_entry_bulk(selected_assessment.id, marks_data, request.user)
-            messages.success(request, f"Marks saved successfully for assessment: {selected_assessment.name}")
-            return redirect(f"{request.path}?assessment={selected_assessment.id}")
-        except Exception as e:
-            messages.error(request, f"Error saving marks: {e}")
-
-    context = {
-        'assessments': assessments,
-        'selected_assessment': selected_assessment,
-        'students': students,
-        'existing_entries': existing_entries,
-        'active_page': 'marks_entry'
-    }
-    return render(request, 'academics/marks_entry.html', context)
-
-
-@role_required('admin')
-def marks_verify(request):
-    from apps.academics.models import MarksEntry
-    # pyrefly: ignore [missing-import]
-    from apps.academics.services import verify_marks_entry
-
-    unverified_entries = MarksEntry.objects.filter(is_verified=False).select_related(
-        'student', 'student__user', 'assessment', 'assessment__subject', 'assessment__term'
-    ).order_by('-created_at')
-
-    if request.method == 'POST':
-        entry_ids = request.POST.getlist('entry_ids')
-        if entry_ids:
-            try:
-                count = 0
-                for entry_id in entry_ids:
-                    verify_marks_entry(entry_id, request.user)
-                    count += 1
-                messages.success(request, f"Successfully verified {count} marks entries.")
-            except Exception as e:
-                messages.error(request, f"Error verifying marks: {e}")
-        else:
-            messages.warning(request, "No entries selected.")
-        return redirect(request.path)
-
-    context = {
-        'unverified_entries': unverified_entries,
-        'active_page': 'marks_verify'
-    }
-    return render(request, 'academics/marks_verify.html', context)
