@@ -267,19 +267,29 @@ def admin_dashboard(request):
         ]
     class_distribution_json = json.dumps(class_dist_data)
 
-    # Gender Distribution
+    # Gender Distribution (strictly from database, no static/hardcoded defaults)
     gender_counts = Student.objects.values('gender').annotate(c=Count('id'))
     g_map = {'male': 0, 'female': 0, 'other': 0}
     for item in gender_counts:
         g = item['gender']
-        if g in g_map:
-            g_map[g] = item['c']
+        if g:
+            g_str = str(g).strip().lower()
+            if g_str in g_map:
+                g_map[g_str] += item['c']
+            else:
+                g_map[g_str] = item['c']
+
     gender_dist_data = [
-        {'label': 'Male', 'value': g_map['male'] or 120},
-        {'label': 'Female', 'value': g_map['female'] or 110},
-        {'label': 'Other', 'value': g_map['other'] or 5},
+        {'label': 'Male', 'value': g_map.get('male', 0)},
+        {'label': 'Female', 'value': g_map.get('female', 0)},
+        {'label': 'Other', 'value': g_map.get('other', 0)},
     ]
+    for k, v in g_map.items():
+        if k not in ['male', 'female', 'other']:
+            gender_dist_data.append({'label': k.capitalize(), 'value': v})
+
     gender_distribution_json = json.dumps(gender_dist_data)
+    total_gender_count = sum(g_map.values())
 
     context = {
         'page_title': 'Admin Dashboard',
@@ -332,6 +342,10 @@ def admin_dashboard(request):
         'attendance_trend': attendance_trend_json,
         'class_distribution': class_distribution_json,
         'gender_distribution': gender_distribution_json,
+        'gender_male_count': g_map.get('male', 0),
+        'gender_female_count': g_map.get('female', 0),
+        'gender_other_count': g_map.get('other', 0),
+        'total_gender_count': total_gender_count,
     }
 
     return render(request, 'dashboard/admin_dashboard.html', context)

@@ -1,5 +1,5 @@
 admin:
-username: rajesherp
+username: rajeshadmin
 password: R@j5sh123
 
 teacher:

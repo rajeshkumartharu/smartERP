@@ -1,6 +1,16 @@
 {% extends "base/admin_base.html" %}
 {% load static %}
 
+{% block extra_css %}
+  body {
+    background: #f1f5f9 !important;
+    background-attachment: fixed !important;
+  }
+  .content {
+    background: transparent !important;
+  }
+{% endblock %}
+
 {% block extra_head %}
 <!-- Alpine.js for live clock & interactive UI tabs -->
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -82,7 +92,7 @@
             <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.44 60.44 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347" />
             </svg>
-            <span>AY {{ academic_year|default:"2025 / 2026" }}</span>
+            <span>AY {{ academic_year }}</span>
           </div>
         </div>
       </div>
@@ -102,13 +112,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.44 60.44 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443" />
           </svg>
         </div>
-        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
-          +4.6%
-        </span>
+        <!-- No hardcoded "growth" badge – removed -->
       </div>
       <div class="mt-4">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Students</p>
-        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_students|default:0 }}</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_students }}</p>
         <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Enrolled active students</p>
       </div>
     </div>
@@ -121,13 +129,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21c-2.676 0-5.216-.584-7.499-1.632Z" />
           </svg>
         </div>
-        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
-          +1.2%
-        </span>
+        <!-- badge removed -->
       </div>
       <div class="mt-4">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Teachers</p>
-        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_teachers|default:0 }}</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_teachers }}</p>
         <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Active faculty staff</p>
       </div>
     </div>
@@ -140,13 +146,10 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
           </svg>
         </div>
-        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
-          +2.8%
-        </span>
       </div>
       <div class="mt-4">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Parents</p>
-        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_parents|default:0 }}</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_parents }}</p>
         <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Registered guardians</p>
       </div>
     </div>
@@ -165,7 +168,7 @@
       </div>
       <div class="mt-4">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Classes</p>
-        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_classes|default:0 }}</p>
+        <p class="mt-1 text-3xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">{{ total_classes }}</p>
         <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">School class sections</p>
       </div>
     </div>
@@ -193,7 +196,13 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 items-center">
       <!-- Whole School Performance Chart (2 cols) -->
       <div class="lg:col-span-2 relative h-72 w-full">
-        <canvas id="performanceStatusChart" aria-label="Real-time whole student performance status chart" role="img"></canvas>
+        {% if performance_json and total_students > 0 %}
+          <canvas id="performanceStatusChart" aria-label="Real-time whole student performance status chart" role="img"></canvas>
+        {% else %}
+          <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+            <p class="text-sm font-medium">No performance data available</p>
+          </div>
+        {% endif %}
       </div>
 
       <!-- Whole School Summary Counters (1 col) -->
@@ -206,7 +215,7 @@
             <span class="h-3 w-3 rounded-full bg-emerald-500"></span>
             <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Excellent</span>
           </div>
-          <span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ excellent_students|default:0 }}</span>
+          <span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ excellent_students }}</span>
         </div>
 
         <!-- Good -->
@@ -215,7 +224,7 @@
             <span class="h-3 w-3 rounded-full bg-sky-500"></span>
             <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Good</span>
           </div>
-          <span class="text-base font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">{{ good_students|default:0 }}</span>
+          <span class="text-base font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">{{ good_students }}</span>
         </div>
 
         <!-- Average -->
@@ -224,7 +233,7 @@
             <span class="h-3 w-3 rounded-full bg-amber-500"></span>
             <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Average</span>
           </div>
-          <span class="text-base font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">{{ average_students|default:0 }}</span>
+          <span class="text-base font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">{{ average_students }}</span>
         </div>
 
         <!-- At Risk -->
@@ -233,7 +242,7 @@
             <span class="h-3 w-3 rounded-full bg-rose-500 animate-pulse"></span>
             <span class="text-xs font-bold text-rose-700 dark:text-rose-300">At Risk</span>
           </div>
-          <span class="text-base font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">{{ risk_students|default:0 }}</span>
+          <span class="text-base font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">{{ risk_students }}</span>
         </div>
       </div>
     </div>
@@ -254,7 +263,7 @@
 
       <div class="flex items-center gap-3 bg-white dark:bg-slate-900 px-4 py-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
-          Overall School Attendance Rate: {{ attendance_percentage|default:0 }}%
+          Overall School Attendance Rate: {{ attendance_percentage }}%
         </span>
       </div>
     </div>
@@ -274,7 +283,13 @@
             </div>
           </div>
           <div class="relative h-60 w-full">
-            <canvas id="attendanceTrendChart" aria-label="Monthly attendance trend chart" role="img"></canvas>
+            {% if attendance_trend and attendance_trend != '[]' %}
+              <canvas id="attendanceTrendChart" aria-label="Monthly attendance trend chart" role="img"></canvas>
+            {% else %}
+              <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+                <p class="text-sm font-medium">No attendance data for trend</p>
+              </div>
+            {% endif %}
           </div>
         </div>
 
@@ -287,7 +302,13 @@
             </div>
           </div>
           <div class="relative h-60 w-full">
-            <canvas id="classWiseAttendanceChart" aria-label="Class wise attendance rate chart" role="img"></canvas>
+            {% if class_attendance_json and class_attendance_json != '[]' %}
+              <canvas id="classWiseAttendanceChart" aria-label="Class wise attendance rate chart" role="img"></canvas>
+            {% else %}
+              <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+                <p class="text-sm font-medium">No class attendance data</p>
+              </div>
+            {% endif %}
           </div>
         </div>
 
@@ -308,7 +329,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
               </div>
               <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Present</p>
-              <p class="mt-0.5 text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{{ today_present|default:0 }}</p>
+              <p class="mt-0.5 text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{{ today_present }}</p>
             </div>
 
             <!-- Total Absent -->
@@ -317,7 +338,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
               </div>
               <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Absent</p>
-              <p class="mt-0.5 text-2xl font-black text-rose-600 dark:text-rose-400 tabular-nums">{{ today_absent|default:0 }}</p>
+              <p class="mt-0.5 text-2xl font-black text-rose-600 dark:text-rose-400 tabular-nums">{{ today_absent }}</p>
             </div>
 
             <!-- Total Late -->
@@ -326,7 +347,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2" /><circle cx="12" cy="12" r="9" /></svg>
               </div>
               <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Late</p>
-              <p class="mt-0.5 text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">{{ today_late|default:0 }}</p>
+              <p class="mt-0.5 text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">{{ today_late }}</p>
             </div>
 
             <!-- Total Leave -->
@@ -335,7 +356,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5" /></svg>
               </div>
               <p class="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">Total Leave</p>
-              <p class="mt-0.5 text-2xl font-black text-sky-600 dark:text-sky-400 tabular-nums">{{ today_leave|default:0 }}</p>
+              <p class="mt-0.5 text-2xl font-black text-sky-600 dark:text-sky-400 tabular-nums">{{ today_leave }}</p>
             </div>
           </div>
         </div>
@@ -344,7 +365,13 @@
         <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <p class="text-xs font-bold text-slate-700 dark:text-slate-300">Today's Distribution Ratio</p>
           <div class="relative h-44 w-full">
-            <canvas id="attendanceDistributionChart" aria-label="Attendance distribution ratio chart" role="img"></canvas>
+            {% if today_present or today_absent or today_late or today_leave %}
+              <canvas id="attendanceDistributionChart" aria-label="Attendance distribution ratio chart" role="img"></canvas>
+            {% else %}
+              <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+                <p class="text-sm font-medium">No attendance records today</p>
+              </div>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -609,18 +636,52 @@
         <p class="text-xs text-slate-500 dark:text-slate-400">Class size distribution across school levels</p>
       </div>
       <div class="relative h-64 w-full">
-        <canvas id="classDistributionChart" aria-label="Students by class bar chart" role="img"></canvas>
+        {% if class_distribution and class_distribution != '[]' %}
+          <canvas id="classDistributionChart" aria-label="Students by class bar chart" role="img"></canvas>
+        {% else %}
+          <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+            <p class="text-sm font-medium">No student enrollment data</p>
+          </div>
+        {% endif %}
       </div>
     </div>
 
     <!-- Gender Breakdown Pie Chart (1 col) -->
     <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
-      <div>
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">Gender Demographics</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Male / Female / Other ratio</p>
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Gender Demographics</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Database student gender ratio</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+          Total: {{ total_gender_count }}
+        </span>
       </div>
-      <div class="relative h-56 w-full">
-        <canvas id="genderDistributionChart" aria-label="Gender distribution chart" role="img"></canvas>
+
+      <div class="relative h-48 w-full">
+        {% if total_gender_count > 0 %}
+          <canvas id="genderDistributionChart" aria-label="Gender distribution chart" role="img"></canvas>
+        {% else %}
+          <div class="flex items-center justify-center h-full text-slate-400 dark:text-slate-500">
+            <p class="text-sm font-medium">No gender data available</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Real Database Gender Detail Cards -->
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+        <div class="p-2.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">Male</span>
+          <span class="text-lg font-black text-slate-900 dark:text-white tabular-nums">{{ gender_male_count }}</span>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-pink-50/60 dark:bg-pink-950/40 border border-pink-100 dark:border-pink-900/50">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400 block">Female</span>
+          <span class="text-lg font-black text-slate-900 dark:text-white tabular-nums">{{ gender_female_count }}</span>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-purple-50/60 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-900/50">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 block">Other</span>
+          <span class="text-lg font-black text-slate-900 dark:text-white tabular-nums">{{ gender_other_count }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -803,10 +864,11 @@
       });
     }
 
-    // 6. Gender Distribution Chart
+    // 6. Gender Distribution Chart (Live Database Data)
     function initGenderDistribution(canvas) {
       var labels = genderDistribution.map(function (d) { return d.label || ""; });
       var values = genderDistribution.map(function (d) { return d.value ?? 0; });
+      var total = values.reduce(function (a, b) { return a + b; }, 0);
 
       new Chart(canvas, {
         type: "pie",
@@ -814,14 +876,25 @@
           labels: labels,
           datasets: [{
             data: values,
-            backgroundColor: ["#4f46e5", "#ec4899", "#8b5cf6"],
+            backgroundColor: ["#6366f1", "#ec4899", "#a855f7"],
             borderWidth: 0,
           }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, padding: 16 } } },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: 12 } },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  var val = context.raw || 0;
+                  var pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                  return context.label + ': ' + val + ' (' + pct + '%)';
+                }
+              }
+            }
+          },
         },
       });
     }

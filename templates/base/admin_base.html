@@ -517,8 +517,7 @@
       </button>
       <div class="nav-sub">
         <a href="{% url 'user_list' %}" class="{% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">All Users</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'password_reset_requests' %}active{% endif %}">Reset Password Requests</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'access_control' %}active{% endif %}">Access Control</a>
+        <a href="{% url 'password_change_requests' %}" class="{% if request.resolver_match.url_name == 'password_change_requests' %}active{% endif %}">Password Change Requests</a>
       </div>
     </div>
 

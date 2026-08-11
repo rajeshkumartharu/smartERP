@@ -107,3 +107,25 @@ class ChangePasswordForm(forms.Form):
         if new_password and confirm_password and new_password != confirm_password:
             raise forms.ValidationError("New passwords do not match.")
         return cleaned
+
+
+class PasswordChangeRequestForm(forms.Form):
+
+    reason = forms.CharField(
+        required=False,
+        label="Reason",
+        widget=forms.Textarea(
+            attrs={
+                "class": (
+                    "w-full px-4 py-3 border border-gray-300 "
+                    "rounded-xl text-sm resize-none "
+                    "focus:outline-none focus:ring-2 "
+                    "focus:ring-blue-400"
+                ),
+                "rows": 4,
+                "placeholder": (
+                    "Example: I forgot my password and cannot log in."
+                ),
+            }
+        ),
+    )
