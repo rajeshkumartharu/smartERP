@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.auth.password_validation import validate_password
 from apps.accounts.models import User
 
 
@@ -100,12 +101,29 @@ class ChangePasswordForm(forms.Form):
         label='Confirm New Password',
     )
 
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_current_password(self):
+        current_password = self.cleaned_data.get('current_password')
+        if self.user and current_password:
+            if not self.user.check_password(current_password):
+                raise forms.ValidationError("Current password is incorrect.")
+        return current_password
+
     def clean(self):
         cleaned = super().clean()
         new_password = cleaned.get('new_password')
         confirm_password = cleaned.get('confirm_password')
-        if new_password and confirm_password and new_password != confirm_password:
-            raise forms.ValidationError("New passwords do not match.")
+        if new_password and confirm_password:
+            if new_password != confirm_password:
+                raise forms.ValidationError("New passwords do not match.")
+            if self.user:
+                try:
+                    validate_password(new_password, user=self.user)
+                except forms.ValidationError as e:
+                    self.add_error('new_password', e)
         return cleaned
 
 

@@ -1,43 +1,158 @@
 {% extends "base/admin_base.html" %}
-{% block content %}
-<div class="container mt-4">
-    <h2>All Attendance Sessions</h2>
+{% load static %}
 
-    <div class="table-responsive">
-        <table class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Academic Year</th>
-                    <th>Class</th>
-                    <th>Section</th>
-                    <th>Marked By</th>
-                    <th>Present</th>
-                    <th>Absent</th>
-                    <th>Late</th>
-                    <th>Leave</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for session in sessions %}
-                <tr>
-                    <td>{{ session.date }}</td>
-                    <td>{{ session.academic_year }}</td>
-                    <td>{{ session.school_class }}</td>
-                    <td>{{ session.section }}</td>
-                    <td>{{ session.marked_by }}</td>
-                    <td>{{ session.present_count }}</td>
-                    <td>{{ session.absent_count }}</td>
-                    <td>{{ session.late_count }}</td>
-                    <td>{{ session.leave_count }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="9">No attendance sessions found.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+{% block title %}Attendance Records — SmartSchool{% endblock %}
+
+{% block content %}
+<div class="page-head flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Attendance Records</h1>
+    <p class="text-sm text-slate-500 mt-1">Audit log of submitted attendance sessions across all classes, sections, and dates.</p>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="{% url 'admin_daily_attendance_report' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg transition-all shadow-sm">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Daily Attendance Report
+    </a>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6">
+  <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <!-- Academic Year -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Academic Year</label>
+      <select name="academic_year" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="">All Academic Years</option>
+        {% for ay in academic_years %}
+          <option value="{{ ay.id }}" {% if selected_year == ay.id|stringformat:"s" %}selected{% endif %}>{{ ay.name }}</option>
+        {% endfor %}
+      </select>
     </div>
+
+    <!-- Class -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Class</label>
+      <select name="school_class" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class == c.id|stringformat:"s" %}selected{% endif %}>Class {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Section -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Section</label>
+      <select name="section" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="">All Sections</option>
+        {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section == sec.id|stringformat:"s" %}selected{% endif %}>Section {{ sec.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Date -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Date</label>
+      <input type="date" name="date" value="{{ selected_date }}" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+    </div>
+
+    <!-- Filter Actions -->
+    <div class="flex items-end gap-2">
+      <button type="submit" class="flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm">
+        Filter
+      </button>
+      {% if selected_year or selected_class or selected_section or selected_date %}
+        <a href="{% url 'admin_attendance_list' %}" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-lg transition-colors">
+          Reset
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Sessions Table -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <h3 class="font-bold text-sm text-slate-800">Submitted Attendance Sessions</h3>
+    <span class="text-xs text-slate-500 font-medium">Showing {{ sessions_data|length }} session records</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <th class="py-3 px-4">Session Date</th>
+          <th class="py-3 px-4">Class & Section</th>
+          <th class="py-3 px-4">Period</th>
+          <th class="py-3 px-4">Marked By Teacher</th>
+          <th class="py-3 px-4">Present / Total</th>
+          <th class="py-3 px-4">Attendance Rate</th>
+          <th class="py-3 px-4 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 text-xs">
+        {% for item in sessions_data %}
+          <tr class="hover:bg-slate-50/60 transition-colors">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-bold text-slate-900">{{ item.session.date|date:"M d, Y" }}</div>
+              <div class="text-[10px] text-slate-400 font-normal">{{ item.session.date|date:"l" }}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-bold text-slate-800">
+              Class {{ item.session.school_class.name }} — Section {{ item.session.section.name }}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">
+              {% if item.session.taken_in_period %}
+                Period {{ item.session.taken_in_period }}
+              {% else %}
+                Daily Session
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">
+              {% if item.session.marked_by %}
+                <div class="flex items-center gap-2">
+                  <div class="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-[10px]">
+                    {{ item.session.marked_by.user.first_name|slice:":1"|upper }}{{ item.session.marked_by.user.last_name|slice:":1"|upper }}
+                  </div>
+                  <span class="font-medium text-xs">{{ item.session.marked_by.user.get_full_name }}</span>
+                </div>
+              {% else %}
+                <span class="text-slate-400">System Admin</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-bold text-emerald-700">{{ item.present }}</span>
+              <span class="text-slate-400">/</span>
+              <span class="font-bold text-slate-800">{{ item.total }}</span>
+              <div class="text-[10px] text-slate-400">({{ item.absent }} absent, {{ item.late }} late, {{ item.leave }} leave)</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-[140px]">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width: {{ item.pct }}%;"></div>
+                </div>
+                <span class="font-bold text-slate-800 text-[11px]">{{ item.pct }}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+              <a href="{% url 'admin_daily_attendance_report' %}?date={{ item.session.date|date:'Y-m-d' }}&school_class={{ item.session.school_class.id }}&section={{ item.session.section.id }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] rounded transition-colors">
+                View Roster
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="py-12 text-center text-slate-400">
+              <svg class="w-10 h-10 mx-auto mb-3 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              <div class="font-medium text-slate-600 text-sm">No attendance records found</div>
+              <p class="text-xs text-slate-400 mt-1">Try clearing filters or check back after teachers submit attendance sessions.</p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

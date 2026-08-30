@@ -23,7 +23,7 @@
       {% if editing_assignment %}Edit assignment: {{ editing_assignment.teacher }} — {{ editing_assignment.subject.name }}{% else %}New Teacher Assignment{% endif %}
     </h2>
 
-    <form method="POST" action="{% if editing_assignment %}{% url 'teacher_subject_assignment_edit' editing_assignment.id %}{% else %}{% url 'teacher_subject_assignment_list' %}{% endif %}" class="space-y-4" novalidate>
+    <form method="POST" action="{% if editing_assignment %}{% url 'academics:teacher_subject_assignment_edit' editing_assignment.id %}{% else %}{% url 'academics:teacher_subject_assignment_list' %}{% endif %}" class="space-y-4" novalidate>
       {% csrf_token %}
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -65,7 +65,7 @@
             {% if editing_assignment %}Update Assignment{% else %}Save Assignment{% endif %}
           </button>
           {% if editing_assignment %}
-          <a href="{% url 'teacher_subject_assignment_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
+          <a href="{% url 'academics:teacher_subject_assignment_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
           {% endif %}
         </div>
       </div>
@@ -108,7 +108,7 @@
         </select>
 
         {% if selected_year or selected_class %}
-          <a href="{% url 'teacher_subject_assignment_list' %}" class="text-xs text-rose-600 hover:underline font-semibold px-2">Clear Filters</a>
+          <a href="{% url 'academics:teacher_subject_assignment_list' %}" class="text-xs text-rose-600 hover:underline font-semibold px-2">Clear Filters</a>
         {% endif %}
       </form>
     </div>
@@ -148,8 +148,8 @@
             </td>
             <td class="px-4 py-3 text-slate-500 font-medium">{{ assignment.academic_year.name }}</td>
             <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-              <a href="{% url 'teacher_subject_assignment_edit' assignment.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-              <form method="POST" action="{% url 'academics_delete' 'teacher-subject-assignment' assignment.id %}" onsubmit="return confirm('Are you sure you want to delete this assignment?');" class="inline">
+              <a href="{% url 'academics:teacher_subject_assignment_edit' assignment.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+              <form method="POST" action="{% url 'academics:academics_delete' 'teacher-subject-assignment' assignment.id %}" onsubmit="return confirm('Are you sure you want to delete this assignment?');" class="inline">
                 {% csrf_token %}
                 <button type="submit" class="text-xs text-red-500 hover:text-red-700">
                   Delete

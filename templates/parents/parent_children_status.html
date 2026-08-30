@@ -1,0 +1,350 @@
+{% extends 'base/parent_base.html' %}
+{% load static %}
+
+{% block title %}Children Status Evaluation — SmartSchool{% endblock %}
+{% block breadcrumb %}Children Status Evaluation{% endblock %}
+
+{% block extra_css %}
+<style>
+    .status-page {
+        padding: 10px 0 30px;
+    }
+
+    /* Child Selection Tabs Header */
+    .children-selector-bar {
+        background: #ffffff;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        overflow-x: auto;
+        box-shadow: 0 4px 16px -4px rgba(27, 42, 74, 0.04);
+    }
+
+    .selector-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--muted, #8b93a7);
+        letter-spacing: 0.5px;
+        flex-shrink: 0;
+    }
+
+    .child-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 18px;
+        border-radius: 30px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--slate, #3a4256);
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .child-tab:hover {
+        background: #f1f5f9;
+        color: var(--ink, #1b2a4a);
+        border-color: #cbd5e1;
+    }
+
+    .child-tab.active {
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        border-color: var(--ink, #1b2a4a);
+        box-shadow: 0 4px 12px rgba(27, 42, 74, 0.15);
+    }
+
+    /* Hero Banner Card */
+    .eval-hero-card {
+        background: linear-gradient(135deg, #1b2a4a 0%, #233457 100%);
+        border-radius: 16px;
+        padding: 32px;
+        color: #ffffff;
+        margin-bottom: 28px;
+        box-shadow: 0 10px 25px -5px rgba(27, 42, 74, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+
+    .eval-hero-title h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 26px;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 6px;
+    }
+
+    .eval-hero-sub {
+        font-size: 14px;
+        color: var(--gold-soft, #e7d9a8);
+        margin: 0;
+    }
+
+    .status-badge-lg {
+        padding: 8px 20px;
+        border-radius: 30px;
+        font-size: 14px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-excellent { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-good { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .status-average { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
+    .status-at_risk { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    /* Metric Cards Grid */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .metric-card {
+        background: #ffffff;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 4px 16px -4px rgba(27, 42, 74, 0.04);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--gold-soft, #e7d9a8);
+    }
+
+    .metric-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--muted, #8b93a7);
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .metric-val {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--ink, #1b2a4a);
+        font-family: 'Fraunces', serif;
+    }
+
+    /* Section Panels */
+    .panel-card {
+        background: #ffffff;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 14px;
+        padding: 28px;
+        margin-bottom: 28px;
+        box-shadow: 0 4px 16px -4px rgba(27, 42, 74, 0.04);
+    }
+
+    .panel-header {
+        font-family: 'Fraunces', serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+        margin: 0 0 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .risk-badge-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        background: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .rec-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 16px;
+    }
+
+    .rec-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .rec-body {
+        font-size: 13.5px;
+        color: var(--slate, #3a4256);
+        line-height: 1.6;
+        white-space: pre-line;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="status-page">
+
+    <!-- Child Selector Navigation Tabs -->
+    <div class="children-selector-bar">
+        <span class="selector-label">Select Child:</span>
+        {% for c in children %}
+            <a href="{% url 'parent_children_status' %}?child_id={{ c.id }}" class="child-tab {% if c.id == selected_child.id %}active{% endif %}">
+                <span>{{ c.user.get_full_name }}</span>
+                <span class="text-xs opacity-75 font-mono">(Class {{ c.class_name }})</span>
+            </a>
+        {% endfor %}
+    </div>
+
+    {% with eval=selected_eval_data.evaluation acad=selected_eval_data.academic_metrics att=selected_eval_data.attendance_summary child=selected_eval_data.child %}
+
+    <!-- Hero Status Banner -->
+    <div class="eval-hero-card">
+        <div class="eval-hero-title">
+            <h1>{{ child.user.get_full_name }} — Status Evaluation</h1>
+            <p class="eval-hero-sub">
+                Student ID: <strong>{{ child.student_id }}</strong> • Class: <strong>{{ child.class_name }} {{ child.section|default:"" }}</strong> • Academic Session {{ child.academic_year.name|default:"Current" }}
+            </p>
+        </div>
+        <div>
+            <span class="status-badge-lg status-{{ eval.status }}">
+                {% if eval.status == 'excellent' %}🌟 Excellent Performance
+                {% elif eval.status == 'good' %}✅ Good Standing
+                {% elif eval.status == 'average' %}📈 Average Progress
+                {% else %}⚠️ Action Required (At Risk){% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- Key Metrics Cards Grid -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Overall GPA</div>
+            <div class="metric-val text-indigo-900">{{ acad.overall_gpa|default:"0.00" }} <span class="text-xs text-slate-400 font-sans font-normal">/ 4.00</span></div>
+            <div class="text-xs text-slate-500 mt-2">Based on published terminal exams</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Academic Exam Average</div>
+            <div class="metric-val text-emerald-800">{{ acad.academic_average|default:"0.0" }}%</div>
+            <div class="text-xs text-slate-500 mt-2">{{ acad.total_exams|default:"0" }} assessment(s) completed</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Attendance Rate</div>
+            <div class="metric-val text-blue-900">{{ att.attendance_percentage|default:"100.0" }}%</div>
+            <div class="text-xs text-slate-500 mt-2">{{ att.present_days|default:"0" }} Present / {{ att.total_records|default:"0" }} Total Days</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Failing Subjects</div>
+            <div class="metric-val {% if acad.failed_subjects_count > 0 %}text-red-600{% else %}text-slate-800{% endif %}">
+                {{ acad.failed_subjects_count|default:"0" }}
+            </div>
+            <div class="text-xs text-slate-500 mt-2">Subject marks below pass boundary</div>
+        </div>
+    </div>
+
+    <!-- Risk Indicators Panel -->
+    {% if eval.risk_indicators %}
+    <div class="panel-card border-red-200 bg-red-50/30">
+        <h2 class="panel-header text-red-900">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-red-600"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Identified Risk Factors & Alerts
+        </h2>
+        <div class="flex flex-wrap gap-2 mb-2">
+            {% for indicator in eval.risk_indicators %}
+                <span class="risk-badge-item">
+                    ⚠️ {{ indicator }}
+                </span>
+            {% endfor %}
+        </div>
+        <p class="text-xs text-red-700 mt-3">Proactive parent-teacher collaboration is recommended to support the student in these areas.</p>
+    </div>
+    {% endif %}
+
+    <!-- Guidance & Parent Recommendations -->
+    <div class="panel-card">
+        <h2 class="panel-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Counselor Evaluation & Parent Recommendations
+        </h2>
+
+        {% if eval.ai_summary %}
+            <div class="rec-box bg-slate-50">
+                <div class="rec-title">
+                    <span>💡 Performance Summary</span>
+                </div>
+                <div class="rec-body">{{ eval.ai_summary }}</div>
+            </div>
+        {% endif %}
+
+        {% if eval.parent_recommendations %}
+            <div class="rec-box bg-emerald-50/50 border-emerald-200">
+                <div class="rec-title text-emerald-900">
+                    <span>🏡 Actionable Guidance for Parents</span>
+                </div>
+                <div class="rec-body text-emerald-950">{{ eval.parent_recommendations }}</div>
+            </div>
+        {% else %}
+            <div class="rec-box bg-slate-50">
+                <div class="rec-title">
+                    <span>📌 Guidance Note</span>
+                </div>
+                <div class="rec-body">
+                    {% if eval.status == 'excellent' %}
+                        {{ child.user.get_full_name }} is demonstrating outstanding academic performance and exemplary attendance. Encourage continuous engagement and study discipline.
+                    {% elif eval.status == 'good' %}
+                        {{ child.user.get_full_name }} is maintaining steady academic progress and consistent class attendance. Keep supporting home study routines.
+                    {% elif eval.status == 'average' %}
+                        {{ child.user.get_full_name }} is performing at an average level. Focusing on regular revision and daily attendance will help improve performance scores.
+                    {% else %}
+                        {{ child.user.get_full_name }} requires immediate academic support and attendance monitoring. Please consult with class teachers to establish an improvement plan.
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Quick Access Buttons -->
+        <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap gap-4">
+            <a href="{% url 'individual_student_attendance' %}?child_id={{ child.id }}" class="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2">
+                <span>View Full Attendance History →</span>
+            </a>
+            <a href="{% url 'student_results' %}?child_id={{ child.id }}" class="px-5 py-2.5 bg-white text-slate-800 border border-slate-300 rounded-lg text-xs font-bold hover:bg-slate-50 transition-colors inline-flex items-center gap-2">
+                <span>View Detailed Exam Results →</span>
+            </a>
+        </div>
+    </div>
+
+    {% endwith %}
+
+</div>
+{% endblock %}

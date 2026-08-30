@@ -1,0 +1,541 @@
+{% extends "base/admin_base.html" %}
+
+{% block title %}Official Student Report Cards · SmartSchool ERP{% endblock %}
+
+{% block extra_css %}
+    /* Pure Custom Vanilla CSS for Official Report Card Component (No <style> wrapper needed) */
+    .report-card-paper {
+        background-color: #ffffff;
+        border: 2px solid #0f172a;
+        border-radius: 16px;
+        padding: 32px;
+        margin: 0 auto;
+        max-width: 920px;
+        color: #0f172a;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1);
+    }
+
+    .report-header {
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 20px;
+        margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .header-branding {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .school-logo-badge {
+        width: 64px;
+        height: 64px;
+        background-color: #0f172a;
+        color: #ffffff;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 900;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .school-details h2 {
+        font-size: 22px;
+        font-weight: 850;
+        text-transform: uppercase;
+        color: #0f172a;
+        margin: 0 0 4px 0;
+        letter-spacing: -0.02em;
+    }
+
+    .school-details p {
+        font-size: 11.5px;
+        color: #475569;
+        margin: 2px 0;
+    }
+
+    .report-badge-container {
+        text-align: right;
+    }
+
+    .report-title-badge {
+        background-color: #0f172a;
+        color: #ffffff;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        display: inline-block;
+        margin-bottom: 6px;
+    }
+
+    .student-info-box {
+        background-color: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+    }
+
+    .info-item .info-label {
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 3px;
+        display: block;
+        letter-spacing: 0.04em;
+    }
+
+    .info-item .info-value {
+        font-size: 13.5px;
+        font-weight: 750;
+        color: #0f172a;
+    }
+
+    .marks-table-wrapper {
+        margin-bottom: 24px;
+        overflow-x: auto;
+    }
+
+    .official-marks-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 2px solid #0f172a;
+    }
+
+    .official-marks-table th {
+        background-color: #0f172a;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        padding: 10px 12px;
+        border: 1px solid #0f172a;
+        text-align: center;
+        letter-spacing: 0.03em;
+    }
+
+    .official-marks-table td {
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        font-size: 12.5px;
+    }
+
+    .official-marks-table tbody tr:nth-child(even) {
+        background-color: #f8fafc;
+    }
+
+    .official-marks-table tfoot tr {
+        background-color: #f1f5f9;
+        font-weight: 800;
+        border-top: 2px solid #0f172a;
+    }
+
+    .grade-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 800;
+        font-size: 11px;
+    }
+
+    .grade-pill-pass {
+        background-color: #f1f5f9;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+    }
+
+    .grade-pill-fail {
+        background-color: #ffe4e6;
+        color: #be123c;
+        border: 1px solid #fecdd3;
+    }
+
+    .status-badge-pass {
+        background-color: #059669;
+        color: #ffffff;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .status-badge-fail {
+        background-color: #dc2626;
+        color: #ffffff;
+        padding: 5px 14px;
+        border-radius: 6px;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .summary-metrics-bar {
+        background-color: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    .metric-box .metric-lbl {
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .metric-box .metric-val {
+        font-size: 18px;
+        font-weight: 850;
+        color: #0f172a;
+        font-family: monospace;
+    }
+
+    .grading-legend-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 32px;
+        background-color: #ffffff;
+    }
+
+    .grading-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+        text-align: center;
+    }
+
+    .grade-scale-cell {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 6px 4px;
+        font-size: 10px;
+        font-family: monospace;
+        color: #334155;
+    }
+
+    .signatures-section {
+        margin-top: 40px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+        text-align: center;
+    }
+
+    .signature-line {
+        border-bottom: 1.5px solid #0f172a;
+        padding-bottom: 6px;
+        font-weight: 800;
+        font-size: 12.5px;
+        color: #0f172a;
+    }
+
+    .signature-title {
+        font-size: 10px;
+        color: #64748b;
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    /* Print CSS - Strict Paper Output */
+    @media print {
+        body * {
+            visibility: hidden !important;
+        }
+        .report-card-paper, .report-card-paper * {
+            visibility: visible !important;
+        }
+        .report-card-paper {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            border: 2px solid #000000 !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 24px !important;
+            border-radius: 0 !important;
+            background-color: #ffffff !important;
+        }
+        .no-print, nav, header, sidebar, .topbar, .breadcrumb-bar {
+            display: none !important;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .student-info-box { grid-template-columns: repeat(2, 1fr); }
+        .summary-metrics-bar { grid-template-columns: 1fr; }
+        .grading-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+    <!-- Top Action Banner (Hidden during Printing) -->
+    <div class="no-print bg-slate-900 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-2">
+                🎓 Official Academic Transcript Generator
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold">Student Official Report Cards</h1>
+            <p class="text-slate-300 text-sm mt-1 max-w-2xl">
+                Generate, review, and print official terminal examination report cards with subject marks breakdown, GPA, attendance summary, and institutional seal signatures.
+            </p>
+        </div>
+
+        {% if student_report %}
+        <button onclick="window.print()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-lg hover:shadow-emerald-500/25 transition flex items-center gap-2 flex-shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            Print Official Report Card
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Filter Controls Bar (Hidden during Printing) -->
+    <div class="no-print bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <form method="GET" action="." class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Academic Year</label>
+                <select name="academic_year" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    {% for ay in academic_years %}
+                        <option value="{{ ay.id }}" {% if current_year.id == ay.id %}selected{% endif %}>{{ ay.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Exam Terminal</label>
+                <select name="exam_terminal" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    {% for term_val, term_label in terminal_choices %}
+                        <option value="{{ term_val }}" {% if selected_terminal == term_val %}selected{% endif %}>{{ term_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Class</label>
+                <select name="school_class" onchange="this.form.submit()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">-- All Classes --</option>
+                    {% for sc in school_classes %}
+                        <option value="{{ sc.id }}" {% if selected_class_id == sc.id|stringformat:"s" %}selected{% endif %}>Class {{ sc.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Select Student</label>
+                <select name="student_id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    {% if not students %}
+                        <option value="">Select class first...</option>
+                    {% endif %}
+                    {% for st in students %}
+                        <option value="{{ st.id }}" {% if active_student and active_student.id == st.id %}selected{% endif %}>
+                            {{ st.user.get_full_name|default:st.user.username }} (Roll {{ st.roll_no|default:"-" }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-end">
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition shadow-sm">
+                    Generate Report Card
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Official Pure CSS Styled Report Card Document -->
+    {% if student_report %}
+    <div class="report-card-paper">
+        
+        <!-- School Institutional Header -->
+        <div class="report-header">
+            <div class="header-branding">
+                <div class="school-logo-badge">SS</div>
+                <div class="school-details">
+                    <h2>SmartSchool Secondary Academy</h2>
+                    <p>Affiliated to National Examinations Board &bull; School Code: 4029-SS</p>
+                    <p>Address: Academic Hill, Knowledge Way, Central District &bull; Phone: +1 (800) 555-0199</p>
+                </div>
+            </div>
+            <div class="report-badge-container">
+                <span class="report-title-badge">OFFICIAL REPORT CARD</span>
+                <p style="font-size: 12px; font-weight: 800; color: #0f172a; margin: 4px 0 2px 0;">{{ student_report.exam_terminal_label }} Examination</p>
+                <p style="font-size: 11px; font-family: monospace; color: #64748b; margin: 0;">AY {{ student_report.academic_year.name }}</p>
+            </div>
+        </div>
+
+        <!-- Student Information Grid -->
+        <div class="student-info-box">
+            <div class="info-item">
+                <span class="info-label">Student Name</span>
+                <div class="info-value">{{ student_report.student.user.get_full_name|default:student_report.student.user.username }}</div>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Student ID / Reg No.</span>
+                <div class="info-value" style="font-family: monospace;">{{ student_report.student.student_id|default:"N/A" }}</div>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Class & Section</span>
+                <div class="info-value">Class {{ student_report.student.school_class.name }} {% if student_report.student.section %}- Sec {{ student_report.student.section.name }}{% endif %}</div>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Roll Number</span>
+                <div class="info-value" style="font-family: monospace;">{{ student_report.student.roll_no|default:"N/A" }}</div>
+            </div>
+        </div>
+
+        <!-- Official Marks Table -->
+        <div class="marks-table-wrapper">
+            <table class="official-marks-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">#</th>
+                        <th style="text-align: left;">Subject Name</th>
+                        <th>Full Marks</th>
+                        <th>Pass Marks</th>
+                        <th>Theory</th>
+                        <th>Practical</th>
+                        <th>Total Obtained</th>
+                        <th>Grade</th>
+                        <th>Grade Point</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in student_report.marks_detail %}
+                    <tr>
+                        <td style="text-align: center; color: #64748b; font-family: monospace;">{{ forloop.counter }}</td>
+                        <td style="font-weight: 750; color: #0f172a;">{{ item.subject.name }}</td>
+                        <td style="text-align: center; font-family: monospace;">{{ item.full_marks }}</td>
+                        <td style="text-align: center; font-family: monospace; color: #64748b;">{{ item.pass_marks }}</td>
+                        <td style="text-align: center; font-family: monospace;">{{ item.entry.theory_marks|default:"0.00" }}</td>
+                        <td style="text-align: center; font-family: monospace;">{{ item.entry.practical_marks|default:"0.00" }}</td>
+                        <td style="text-align: center; font-family: monospace; font-weight: 800; color: #0f172a;">{{ item.entry.total_marks }}</td>
+                        <td style="text-align: center;">
+                            <span class="grade-pill {% if item.is_pass %}grade-pill-pass{% else %}grade-pill-fail{% endif %}">
+                                {{ item.entry.grade|default:"F" }}
+                            </span>
+                        </td>
+                        <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ item.entry.gpa|default:"0.00" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2" style="text-align: right; text-transform: uppercase;">Grand Total & Summary:</td>
+                        <td style="text-align: center; font-family: monospace;">{{ student_report.total_max }}</td>
+                        <td></td>
+                        <td colspan="2" style="text-align: right;">Obtained Total:</td>
+                        <td style="text-align: center; font-family: monospace; font-size: 14px; font-weight: 900; color: #0f172a;">{{ student_report.total_obtained }}</td>
+                        <td colspan="2" style="text-align: center;">
+                            {% if student_report.status == 'PASS' %}
+                                <span class="status-badge-pass">RESULT: PASS</span>
+                            {% else %}
+                                <span class="status-badge-fail">RESULT: FAIL</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Overall Performance & Attendance Summary Bar -->
+        <div class="summary-metrics-bar">
+            <div class="metric-box">
+                <span class="metric-lbl">Percentage Score</span>
+                <div class="metric-val">{{ student_report.overall_pct }}%</div>
+            </div>
+
+            <div class="metric-box">
+                <span class="metric-lbl">Cumulative GPA</span>
+                <div class="metric-val" style="color: #4338ca;">{{ student_report.overall_gpa }} / 4.00</div>
+            </div>
+
+            <div class="metric-box">
+                <span class="metric-lbl">Attendance Record</span>
+                <div class="metric-val" style="font-size: 15px;">{{ student_report.attendance_present }} / {{ student_report.attendance_total }} Days ({{ student_report.attendance_pct }}%)</div>
+            </div>
+        </div>
+
+        <!-- Grading Legend Standard Table -->
+        <div class="grading-legend-box">
+            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #334155; display: block;">Institutional Grading Scale Reference:</span>
+            <div class="grading-grid">
+                <div class="grade-scale-cell">A+ (90-100%)<br>4.00 GP</div>
+                <div class="grade-scale-cell">A (80-89%)<br>3.60 GP</div>
+                <div class="grade-scale-cell">B+ (70-79%)<br>3.20 GP</div>
+                <div class="grade-scale-cell">B (60-69%)<br>2.80 GP</div>
+                <div class="grade-scale-cell">C+ (50-59%)<br>2.40 GP</div>
+                <div class="grade-scale-cell">C (40-49%)<br>2.00 GP</div>
+                <div class="grade-scale-cell">D (35-39%)<br>1.60 GP</div>
+                <div class="grade-scale-cell">F (<35%)<br>0.00 GP</div>
+            </div>
+        </div>
+
+        <!-- Official Authorization Signatures Section -->
+        <div class="signatures-section">
+            <div>
+                <div class="signature-line">Class Teacher</div>
+                <div class="signature-title">Signature & Date</div>
+            </div>
+
+            <div>
+                <div class="signature-line">Examination Controller</div>
+                <div class="signature-title">Signature & Official Seal</div>
+            </div>
+
+            <div>
+                <div class="signature-line">Principal</div>
+                <div class="signature-title">Institutional Stamp</div>
+            </div>
+        </div>
+
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div style="background-color: #ffffff; border-radius: 24px; border: 1px solid #e2e8f0; padding: 48px 24px; text-align: center; color: #64748b; max-width: 500px; margin: 0 auto;">
+        <div style="width: 64px; height: 64px; background-color: #f1f5f9; color: #94a3b8; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
+            <svg style="width: 32px; height: 32px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 750; color: #0f172a; margin: 0 0 4px 0;">No Report Card Selected</h3>
+        <p style="font-size: 12.5px; color: #64748b; margin: 0;">
+            Please select a Class and Student from the filter controls above to view and print their official report card.
+        </p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

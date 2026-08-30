@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'apps.attendances',
     'apps.subjects',
     'apps.admin',
+    'apps.performances',
 
 ]
 
@@ -75,6 +76,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.core.context_processors.announcements_processor',
             ],
         },
     },
@@ -154,3 +156,4 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "rajeshkumartharu959@gmail.com"
 EMAIL_HOST_PASSWORD = "yoff xsix snjo dtds"
+DEFAULT_FROM_EMAIL = "rajeshkumartharu959@gmail.com"

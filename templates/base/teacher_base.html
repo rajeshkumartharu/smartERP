@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}SmartSchool — Teacher{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -270,6 +272,59 @@
   @media (max-width: 420px){
     .stat-grid{ grid-template-columns:1fr; }
   }
+
+  /* Notification Dropdown Styles */
+  .notification-dropdown-wrap { position: relative; }
+  .badge-dot::after {
+    content: '';
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #e11d48;
+    border: 2px solid #fff;
+  }
+  .notif-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 320px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+    display: none;
+    z-index: 1000;
+    overflow: hidden;
+  }
+  .notif-dropdown-menu.active { display: block; }
+  .notif-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+  }
+  .notif-header .title { font-size: 13px; font-weight: 700; color: #0f172a; }
+  .notif-header .count-badge {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .notif-body { max-height: 300px; overflow-y: auto; }
+  .notif-item { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s ease; text-align: left; }
+  .notif-item:hover { background: #f8fafc; }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .notif-item-title { font-size: 12px; font-weight: 700; color: #1e293b; line-height: 1.3; }
+  .pin-tag { font-size: 10px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  .notif-item-desc { font-size: 11px; color: #64748b; line-height: 1.4; margin: 0 0 4px; }
+  .notif-item-meta { font-size: 10px; color: #94a3b8; }
+  .notif-empty { padding: 24px 16px; text-align: center; font-size: 12px; color: #94a3b8; }
 </style>
 </head>
 <body>
@@ -301,20 +356,31 @@
       <span class="nav-label">Attendance History</span>
     </a>
 
-    <a href="{% url 'marks_entry' %}" class="nav-link {% if request.resolver_match.url_name == 'marks_entry' %}active{% endif %}">
+    <a href="{% url 'academics:teacher_marks_entry' %}" class="nav-link {% if request.resolver_match.url_name == 'teacher_marks_entry' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
       <span class="nav-label">Marks Entry</span>
     </a>
 
-    <a href="{% url 'marks_verify' %}" class="nav-link {% if request.resolver_match.url_name == 'marks_verify' %}active{% endif %}">
+    <a href="{% url 'academics:marks_verify' %}" class="nav-link {% if request.resolver_match.url_name == 'marks_verify' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span class="nav-label">Marks Verification</span>
     </a>
 
-    <a href="{% url 'teacher_dashboard' %}" class="nav-link">
+    <a href="{% url 'admin_student_evaluations' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_student_evaluations' or request.resolver_match.url_name == 'student_evaluations' %}active{% endif %}">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/></svg>
+      <span class="nav-label">Student Status Evaluation</span>
+    </a>
+
+    <a href="{% url 'admin_recommendations' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_recommendations' or request.resolver_match.url_name == 'teacher_recommendations' %}active{% endif %}">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <span class="nav-label">AI Recommendations</span>
+    </a>
+
+    <a href="{% url 'teacher_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'teacher_profile' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       <span class="nav-label">My Profile</span>
     </a>
+
 
     <a href="{% url 'request_password_change' %}" class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -341,9 +407,36 @@
     <div class="breadcrumb"><b>{% block breadcrumb %}{{ page_title|default:"Dashboard" }}{% endblock %}</b></div>
 
     <div class="topbar-right">
-      <button class="icon-btn" title="Notifications">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      </button>
+      <div class="notification-dropdown-wrap" style="position: relative;">
+        <button class="icon-btn {% if topbar_announcements_count > 0 %}badge-dot{% endif %}" id="notifBellBtn" title="Notifications" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+
+        <div class="notif-dropdown-menu" id="notifDropdownMenu">
+          <div class="notif-header">
+            <div class="title font-bold text-slate-800">Notifications & Announcements</div>
+            <span class="count-badge">{{ topbar_announcements_count }}</span>
+          </div>
+
+          <div class="notif-body">
+            {% for a in topbar_announcements %}
+              <div class="notif-item">
+                <div class="notif-item-head">
+                  <span class="notif-item-title">{{ a.title }}</span>
+                  {% if a.is_pinned %}<span class="pin-tag">📌 Pinned</span>{% endif %}
+                </div>
+                <p class="notif-item-desc">{{ a.content|truncatewords:14 }}</p>
+                <div class="notif-item-meta">{{ a.created_at|timesince }} ago</div>
+              </div>
+            {% empty %}
+              <div class="notif-empty">
+                <svg style="width:24px; height:24px; margin:0 auto 8px; color:#cbd5e1;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                <div>No announcements yet</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
 
       <div class="user-menu" id="userMenu">
         <div class="user-chip" id="userChipToggle">
@@ -403,6 +496,21 @@
   document.addEventListener('click', (e) => {
     if (!userMenu.contains(e.target)) userMenu.classList.remove('open');
   });
+
+  // ---- Notification Dropdown ----
+  const notifBellBtn = document.getElementById('notifBellBtn');
+  const notifDropdownMenu = document.getElementById('notifDropdownMenu');
+  if (notifBellBtn && notifDropdownMenu) {
+    notifBellBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notifDropdownMenu.classList.toggle('active');
+    });
+    document.addEventListener('click', (e) => {
+      if (!notifDropdownMenu.contains(e.target) && e.target !== notifBellBtn) {
+        notifDropdownMenu.classList.remove('active');
+      }
+    });
+  }
 
   
 </script>

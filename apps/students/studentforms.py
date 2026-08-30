@@ -127,3 +127,37 @@ class StudentForm(forms.ModelForm):
             cleaned_data['shift'] = None
 
         return cleaned_data
+
+
+class StudentExcelImportForm(forms.Form):
+    excel_file = forms.FileField(
+        required=True,
+        label="Excel File",
+        widget=forms.ClearableFileInput(
+            attrs={
+                "id": "excelFileInput",
+                "accept": ".xlsx",
+                "class": (
+                    "absolute inset-0 "
+                    "w-full h-full "
+                    "opacity-0 "
+                    "cursor-pointer"
+                ),
+            }
+        ),
+    )
+
+    def clean_excel_file(self):
+        excel_file = self.cleaned_data["excel_file"]
+
+        if excel_file.size > 10 * 1024 * 1024:
+            raise forms.ValidationError(
+                "Excel file cannot exceed 10 MB."
+            )
+
+        if not excel_file.name.lower().endswith(".xlsx"):
+            raise forms.ValidationError(
+                "Only .xlsx Excel files are supported."
+            )
+
+        return excel_file

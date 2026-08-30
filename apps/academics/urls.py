@@ -7,6 +7,7 @@ Wire this into your project's root urls.py, e.g.:
 
 from django.urls import path
 from . import views
+app_name = "academics"
 
 urlpatterns = [
     path('years/', views.academic_year_list, name='academic_year_list'),
@@ -42,4 +43,32 @@ urlpatterns = [
 
     # Shared delete endpoint used by every table's row "Delete" button.
     path('<slug:slug>/<int:pk>/delete/', views.academics_delete, name='academics_delete'),
+
+    path(
+        "teacher/marks/",
+        views.teacher_marks_entry,
+        name="teacher_marks_entry"
+    ),
+
+    path(
+        "teacher/marks/load/",
+        views.teacher_marks_load,
+        name="teacher_marks_load"
+    ),
+
+    path(
+        "teacher/marks/save/",
+        views.teacher_marks_save,
+        name="teacher_marks_save"
+    ),
+    path(
+        "teacher/marks/<int:mark_id>/delete/",
+        views.teacher_marks_delete,
+        name="teacher_marks_delete"
+    ),
+    path(
+        "teacher/marks/verify/",
+        views.marks_verify,
+        name="marks_verify",
+    ),
 ]

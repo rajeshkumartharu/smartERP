@@ -1,13 +1,31 @@
+import json
+from django.db.models import Q
+
+from decimal import (
+    Decimal,
+    InvalidOperation,
+)
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import (
+    get_object_or_404,
+    render,
+)
 from django.db.models.fields import AutoFieldMixin
 from django.urls import resolvers
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
-
+from django.views.decorators.http import (
+    require_GET,
+    require_POST,
+)
 from apps.core.decorators import role_required
 from apps.attendances.models import ClassTeacherAssignment
 from apps.teachers.models import Teacher
-from apps.academics.models import MarksEntry
-
+from apps.academics.models import MarksEntry,MarkEntry
+from .services import calculate_grade_and_gpa
+from apps.students.models import Student
 
 from .models import (
     AcademicYear,
@@ -1157,3 +1175,1253 @@ def academics_delete(request, slug, pk):
 
     next_url = request.META.get('HTTP_REFERER')
     return redirect(next_url or 'admin_dashboard')
+
+
+EXAM_TERMINAL_CHOICES = [
+    ("first", "First Terminal"),
+    ("second", "Second Terminal"),
+    ("third", "Third Terminal"),
+    ("final", "Final Terminal"),
+]
+
+# ============================================================
+# TEACHER MARKS ENTRY PAGE
+# ============================================================
+
+@role_required("teacher")
+def teacher_marks_entry(request):
+    """
+    Teacher Marks Entry Page.
+
+    Teacher selects:
+
+        Academic Year
+        Level
+        Class
+        Section
+        Subject
+        Exam Terminal
+
+    Students are loaded through teacher_marks_load().
+    """
+
+    # ========================================================
+    # ACTIVE ACADEMIC YEARS ONLY
+    # ========================================================
+
+    academic_years = (
+        AcademicYear.objects
+        .filter(status="active")
+        .order_by("-start_date")
+    )
+
+ # ========================================================
+    # LEVELS
+    # ========================================================
+
+    levels = (
+        Level.objects
+        .order_by(
+            "order",
+            "name",
+        )
+    )
+
+    # ========================================================
+    # CLASSES
+    # ========================================================
+
+    classes = (
+        SchoolClass.objects
+        .select_related("level")
+        .order_by(
+            "level__order",
+            "order",
+            "name",
+        )
+    )
+
+    # ========================================================
+    # SECTIONS
+    # ========================================================
+
+    sections = (
+        Section.objects
+        .select_related(
+            "school_class",
+            "school_class__level",
+        )
+        .order_by(
+            "school_class__level__order",
+            "school_class__order",
+            "name",
+        )
+    )
+
+    # ========================================================
+    # SUBJECTS
+    # ========================================================
+
+    subjects = (
+        Subject.objects
+        .filter(status="active")
+        .select_related("level")
+        .order_by(
+            "level__order",
+            "name",
+        )
+    )
+
+    # ========================================================
+    # CURRENT ACADEMIC YEAR
+    # ========================================================
+
+    current_academic_year = (
+        academic_years
+        .filter(is_current=True)
+        .first()
+    )
+
+    # Fallback to first active year
+    if not current_academic_year:
+        current_academic_year = academic_years.first()
+
+    # ========================================================
+    # CONTEXT
+    # ========================================================
+
+    context = {
+        "academic_years": academic_years,
+
+        "levels": levels,
+
+        "classes": classes,
+
+        "sections": sections,
+
+        "subjects": subjects,
+
+        "exam_terminals": EXAM_TERMINAL_CHOICES,
+
+        "current_academic_year": current_academic_year,
+
+        "active_page": "marks_entry",
+
+        "page_title": "Enter Student Marks",
+    }
+
+    return render(
+        request,
+        "teachers/teacher_marks_entry.html",
+        context,
+    )
+# ============================================================
+# LOAD STUDENTS
+# ============================================================
+ 
+@role_required("teacher")
+@require_GET
+def teacher_marks_load(request):
+    """
+    AJAX endpoint for loading students.
+ 
+    Filters:
+        Academic Year
+        Level
+        Class
+        Section
+        Subject
+        Exam Terminal
+ 
+    Returns JSON only.
+    """
+ 
+    try:
+ 
+        # ====================================================
+        # GET PARAMETERS
+        # ====================================================
+ 
+        academic_year_id = request.GET.get("academic_year")
+        level_id = request.GET.get("level")
+        class_id = request.GET.get("school_class")
+        section_id = request.GET.get("section")
+        subject_id = request.GET.get("subject")
+        terminal = request.GET.get("exam_terminal")
+ 
+        # ====================================================
+        # BASIC VALIDATION
+        # ====================================================
+ 
+        if not academic_year_id:
+            return JsonResponse({
+                "success": False,
+                "message": "Academic year is required.",
+            }, status=400)
+ 
+        if not level_id:
+            return JsonResponse({
+                "success": False,
+                "message": "Level is required.",
+            }, status=400)
+ 
+        if not class_id:
+            return JsonResponse({
+                "success": False,
+                "message": "Class is required.",
+            }, status=400)
+ 
+        if not section_id:
+            return JsonResponse({
+                "success": False,
+                "message": "Section is required.",
+            }, status=400)
+ 
+        if not subject_id:
+            return JsonResponse({
+                "success": False,
+                "message": "Subject is required.",
+            }, status=400)
+ 
+        if not terminal:
+            return JsonResponse({
+                "success": False,
+                "message": "Exam terminal is required.",
+            }, status=400)
+ 
+        # ====================================================
+        # TERMINAL VALIDATION
+        # ====================================================
+ 
+        terminal_choices = dict(EXAM_TERMINAL_CHOICES)
+ 
+        if terminal not in terminal_choices:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid exam terminal.",
+            }, status=400)
+ 
+        # ====================================================
+        # GET OBJECTS (each raises Http404 -> caught below as 500
+        # unless you convert to a clean 404 JSON response instead)
+        # ====================================================
+ 
+        try:
+            academic_year = AcademicYear.objects.get(pk=academic_year_id)
+            level = Level.objects.get(pk=level_id)
+            school_class = SchoolClass.objects.get(pk=class_id)
+            section = Section.objects.get(pk=section_id)
+            subject = Subject.objects.get(pk=subject_id)
+        except (
+            AcademicYear.DoesNotExist,
+            Level.DoesNotExist,
+            SchoolClass.DoesNotExist,
+            Section.DoesNotExist,
+            Subject.DoesNotExist,
+        ):
+            return JsonResponse({
+                "success": False,
+                "message": (
+                    "One of the selected filters no longer exists. "
+                    "Please refresh the page and try again."
+                ),
+            }, status=404)
+ 
+        # ====================================================
+        # LEVEL / CLASS VALIDATION
+        # ====================================================
+ 
+        if school_class.level_id != level.id:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected class does not belong to the selected level.",
+            }, status=400)
+ 
+        # ====================================================
+        # SECTION / CLASS VALIDATION
+        # ====================================================
+ 
+        if section.school_class_id != school_class.id:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected section does not belong to the selected class.",
+            }, status=400)
+ 
+        # ====================================================
+        # SUBJECT / LEVEL VALIDATION
+        # ====================================================
+ 
+        if subject.level_id != level.id:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected subject does not belong to the selected level.",
+            }, status=400)
+ 
+        # ====================================================
+        # TEACHER PROFILE
+        # ====================================================
+        teacher = getattr(request.user, "teacher", None)
+
+        if teacher is None:
+            teacher = getattr(request.user, "teacher_profile", None)
+
+        is_admin_user = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+
+        if teacher is None and not is_admin_user:
+            return JsonResponse({
+                "success": False,
+                "message": "Teacher profile was not found for the logged-in account.",
+            }, status=403)
+
+        # ====================================================
+        # TEACHER SUBJECT ASSIGNMENT
+        # ====================================================
+
+        if teacher:
+            assignment_filter = {
+                "teacher": teacher,
+                "academic_year": academic_year,
+                "school_class": school_class,
+                "subject": subject,
+            }
+
+            teacher_has_assignment = (
+                TeacherSubjectAssignment.objects
+                .filter(**assignment_filter, section=section)
+                .exists()
+                or
+                TeacherSubjectAssignment.objects
+                .filter(**assignment_filter, section__isnull=True)
+                .exists()
+            )
+
+            if not teacher_has_assignment and not is_admin_user:
+                return JsonResponse({
+                    "success": False,
+                    "message": (
+                        "You are not assigned to teach this subject for the "
+                        "selected class, section and academic year."
+                    ),
+                }, status=403)
+
+        # ====================================================
+        # STUDENTS
+        # --------------------------------------------------
+        # IMPORTANT FIX: the previous version filtered with
+        # status="active" (exact match). If your DB actually
+        # stores "Active", "ACTIVE", or similar, that filter
+        # silently returns zero rows with no error at all —
+        # it just looks like "no students load". We now match
+        # case-insensitively against a small set of accepted
+        # values. Adjust the list below to match your actual
+        # Student.status choices.
+        # ====================================================
+ 
+        ACTIVE_STATUS_VALUES = ["active", "enrolled", "current"]
+ 
+        active_status_q = Q()
+        for value in ACTIVE_STATUS_VALUES:
+            active_status_q |= Q(status__iexact=value)
+ 
+        students = (
+            Student.objects
+            .filter(
+                active_status_q,
+                academic_year=academic_year,
+                school_class=school_class,
+                section=section,
+            )
+            .filter(
+                Q(user__isnull=True) | Q(user__is_active=True)
+            )
+            .select_related(
+                "user",
+                "school_class",
+                "section",
+                "academic_year",
+            )
+            .order_by("roll_no", "student_id")
+        )
+ 
+        # ====================================================
+        # EXISTING MARKS
+        # ====================================================
+ 
+        existing_marks = {
+            mark.student_id: mark
+            for mark in (
+                MarkEntry.objects
+                .filter(
+                    academic_year=academic_year,
+                    school_class=school_class,
+                    section=section,
+                    subject=subject,
+                    exam_terminal=terminal,
+                    student__in=students,
+                )
+            )
+        }
+ 
+        # ====================================================
+        # SUBJECT META
+        # ====================================================
+ 
+        full_marks = Decimal(str(getattr(subject, "full_marks", 100) or 100))
+        pass_marks = Decimal(str(getattr(subject, "pass_marks", 40) or 40))
+        theory_full_marks = Decimal(str(getattr(subject, "theory_full_marks", 75) or 75))
+        practical_full_marks = Decimal(str(getattr(subject, "practical_full_marks", 25) or 25))
+        has_practical = bool(getattr(subject, "has_practical", True))
+ 
+        subject_meta = {
+            "id": subject.id,
+            "name": subject.name,
+            "code": getattr(subject, "code", ""),
+            "full_marks": float(full_marks),
+            "pass_marks": float(pass_marks),
+            "has_practical": has_practical,
+            "theory_full_marks": float(theory_full_marks),
+            "practical_full_marks": float(practical_full_marks),
+        }
+ 
+        # ====================================================
+        # STUDENT JSON DATA
+        # ====================================================
+ 
+        student_data = []
+ 
+        for student in students:
+ 
+            mark = existing_marks.get(student.id)
+ 
+            # ------------------------------------------------
+            # NAME
+            # ------------------------------------------------
+ 
+            full_name = ""
+ 
+            if getattr(student, "user", None):
+                full_name = student.user.get_full_name()
+ 
+                if not full_name:
+                    full_name = (
+                        f"{student.user.first_name} {student.user.last_name}"
+                    ).strip()
+ 
+                if not full_name:
+                    full_name = student.user.username
+ 
+            if not full_name:
+                full_name = str(student)
+ 
+            # ------------------------------------------------
+            # EXISTING MARK
+            # ------------------------------------------------
+ 
+            if mark:
+                theory = mark.theory_marks or Decimal("0.00")
+                practical = mark.practical_marks or Decimal("0.00")
+                total = mark.total_marks or Decimal("0.00")
+                percentage = mark.percentage or Decimal("0.00")
+                grade = mark.grade or ""
+                gpa = min(mark.gpa or Decimal("0.00"), Decimal("4.00"))
+                remarks = mark.remarks or ""
+                status = mark.status or "draft"
+            else:
+                theory = Decimal("0.00")
+                practical = Decimal("0.00")
+                total = Decimal("0.00")
+                percentage = Decimal("0.00")
+                grade = ""
+                gpa = Decimal("0.00")
+                remarks = ""
+                status = "draft"
+ 
+            # ------------------------------------------------
+            # DATA
+            # ------------------------------------------------
+ 
+            student_data.append({
+                "student_id": student.id,
+                "mark_id": mark.id if mark else None,
+                "student_code": getattr(student, "student_id", ""),
+                "roll_no": getattr(student, "roll_no", ""),
+                "full_name": full_name,
+                "theory_marks": float(theory),
+                "practical_marks": float(practical),
+                "total_marks": float(total),
+                "percentage": float(percentage),
+                "grade": grade,
+                "gpa": float(gpa),
+                "remarks": remarks,
+                "status": status,
+            })
+ 
+        # ====================================================
+        # SUCCESS RESPONSE
+        # ====================================================
+ 
+        return JsonResponse({
+            "success": True,
+            "count": len(student_data),
+            "students": student_data,
+            "subject_meta": subject_meta,
+            "terminal": terminal,
+            "terminal_label": terminal_choices[terminal],
+            "has_existing_marks": bool(existing_marks),
+        })
+ 
+    # ========================================================
+    # EXPECTED VALIDATION ERROR
+    # ========================================================
+ 
+    except ValueError as exc:
+        return JsonResponse({
+            "success": False,
+            "message": str(exc),
+        }, status=400)
+ 
+    # ========================================================
+    # UNEXPECTED ERROR
+    # ========================================================
+ 
+    except Exception as exc:
+ 
+        import traceback
+        traceback.print_exc()
+ 
+        return JsonResponse({
+            "success": False,
+            "message": f"Unable to load students. Server error: {str(exc)}",
+        }, status=500)
+
+# ============================================================
+# SAVE MARKS
+# ============================================================
+
+@role_required("teacher")
+@require_POST
+def teacher_marks_save(request):
+
+    try:
+
+        data = json.loads(
+            request.body
+        )
+
+    except (
+        json.JSONDecodeError,
+        TypeError,
+    ):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid request data.",
+        }, status=400)
+
+    # ========================================================
+    # FILTERS
+    # ========================================================
+
+    academic_year_id = data.get(
+        "academic_year"
+    )
+
+    class_id = data.get(
+        "school_class"
+    )
+
+    section_id = data.get(
+        "section"
+    )
+
+    subject_id = data.get(
+        "subject"
+    )
+
+    terminal = data.get(
+        "exam_terminal"
+    )
+
+    students_data = data.get(
+        "students",
+        []
+    )
+
+    status = data.get(
+        "status",
+        "draft",
+    )
+
+    # ========================================================
+    # VALIDATE
+    # ========================================================
+
+    if status not in [
+        "draft",
+        "submitted",
+        "verified",
+        "published",
+    ]:
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid marks status.",
+        }, status=400)
+
+    is_admin = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+    if status == "published" and not is_admin:
+        return JsonResponse({
+            "success": False,
+            "message": "Only school administrators can publish examination results.",
+        }, status=403)
+
+    if not all([
+        academic_year_id,
+        class_id,
+        section_id,
+        subject_id,
+        terminal,
+    ]):
+
+        return JsonResponse({
+            "success": False,
+            "message": (
+                "Academic year, class, section, "
+                "subject and exam terminal are required."
+            ),
+        }, status=400)
+
+    if terminal not in dict(EXAM_TERMINAL_CHOICES):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid exam terminal.",
+        }, status=400)
+
+    # ========================================================
+    # OBJECTS
+    # ========================================================
+
+    academic_year = get_object_or_404(
+        AcademicYear,
+        pk=academic_year_id,
+    )
+
+    school_class = get_object_or_404(
+        SchoolClass,
+        pk=class_id,
+    )
+
+    section = get_object_or_404(
+        Section,
+        pk=section_id,
+    )
+
+    subject = get_object_or_404(
+        Subject,
+        pk=subject_id,
+    )
+
+    # ========================================================
+    # VALIDATE SECTION
+    # ========================================================
+
+    if section.school_class_id != school_class.id:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid section for selected class.",
+        }, status=400)
+
+    # ========================================================
+    # TEACHER
+    # ========================================================
+
+    teacher = getattr(
+        request.user,
+        "teacher",
+        None,
+    )
+
+    if not teacher:
+
+        teacher = getattr(
+            request.user,
+            "teacher_profile",
+            None,
+        )
+
+    is_admin_user = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+
+    if not teacher and not is_admin_user:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Teacher profile was not found.",
+        }, status=403)
+
+    # ========================================================
+    # ASSIGNMENT CHECK
+    # ========================================================
+
+    if teacher:
+
+        assignment_filter = {
+            "teacher": teacher,
+            "academic_year": academic_year,
+            "school_class": school_class,
+            "subject": subject,
+        }
+
+        allowed = (
+            TeacherSubjectAssignment.objects
+            .filter(
+                **assignment_filter,
+                section=section,
+            )
+            .exists()
+            or
+            TeacherSubjectAssignment.objects
+            .filter(
+                **assignment_filter,
+                section__isnull=True,
+            )
+            .exists()
+        )
+
+        if not allowed and not is_admin_user:
+
+            return JsonResponse({
+                "success": False,
+                "message": (
+                    "You are not assigned to this subject/class/section."
+                ),
+            }, status=403)
+
+    # ========================================================
+    # EXAM OBJECT
+    # ========================================================
+
+    terminal_map = {
+        "first": ("First Terminal Examination", "first_term"),
+        "second": ("Second Terminal Examination", "second_term"),
+        "third": ("Third Terminal Examination", "third_term"),
+        "final": ("Final Examination", "final_exam"),
+    }
+    exam_name, exam_type = terminal_map.get(
+        terminal,
+        (f"{terminal.title()} Term Examination", "first_term")
+    )
+
+    exam, _ = Exam.objects.get_or_create(
+        academic_year=academic_year,
+        exam_type=exam_type,
+        defaults={
+            "name": exam_name,
+            "start_date": academic_year.start_date,
+            "end_date": academic_year.end_date,
+        }
+    )
+
+    # ========================================================
+    # SAVE OR UPDATE TRACKING
+    # ========================================================
+
+    existing_entries_count = MarkEntry.objects.filter(
+        academic_year=academic_year,
+        school_class=school_class,
+        section=section,
+        subject=subject,
+        exam_terminal=terminal,
+    ).count()
+
+    is_update = existing_entries_count > 0
+
+    saved_count = 0
+
+    try:
+
+        with transaction.atomic():
+
+            for row in students_data:
+
+                student_raw_id = row.get("student_id")
+
+                if not student_raw_id:
+                    continue
+
+                student = None
+                if isinstance(student_raw_id, int) or (isinstance(student_raw_id, str) and student_raw_id.isdigit()):
+                    student = Student.objects.filter(pk=int(student_raw_id)).first()
+                if not student:
+                    student = Student.objects.filter(student_id=str(student_raw_id)).first()
+
+                if not student:
+                    continue
+
+                # --------------------------------------------
+                # PARSE THEORY & PRACTICAL
+                # --------------------------------------------
+
+                theory_raw = row.get("theory_marks")
+                practical_raw = row.get("practical_marks")
+
+                try:
+
+                    theory = (
+                        Decimal(str(theory_raw))
+                        if theory_raw not in [
+                            None,
+                            "",
+                            "null",
+                            "undefined",
+                        ]
+                        else Decimal("0.00")
+                    )
+
+                    practical = (
+                        Decimal(str(practical_raw))
+                        if practical_raw not in [
+                            None,
+                            "",
+                            "null",
+                            "undefined",
+                        ]
+                        else Decimal("0.00")
+                    )
+
+                except (
+                    InvalidOperation,
+                    ValueError,
+                    TypeError,
+                ):
+
+                    raise ValueError(
+                        f"Invalid marks for student {student.student_id or student.id}."
+                    )
+
+                # --------------------------------------------
+                # NEGATIVE CHECK
+                # --------------------------------------------
+
+                if theory < 0:
+
+                    raise ValueError(
+                        f"Theory marks cannot be negative for {student.student_id or student.id}."
+                    )
+
+                if practical < 0:
+
+                    raise ValueError(
+                        f"Practical marks cannot be negative for {student.student_id or student.id}."
+                    )
+
+                # --------------------------------------------
+                # THEORY MAX (Default: 75)
+                # --------------------------------------------
+
+                theory_max = Decimal(
+                    str(
+                        subject.theory_full_marks
+                        if (subject.theory_full_marks and subject.theory_full_marks > 0)
+                        else 75
+                    )
+                )
+
+                if theory > theory_max:
+
+                    raise ValueError(
+                        f"Theory marks for {student.student_id or student.id} cannot exceed {theory_max}."
+                    )
+
+                # --------------------------------------------
+                # PRACTICAL MAX (Default: 25)
+                # --------------------------------------------
+
+                practical_max = Decimal(
+                    str(
+                        subject.practical_full_marks
+                        if (subject.practical_full_marks and subject.practical_full_marks > 0)
+                        else 25
+                    )
+                )
+
+                if practical > practical_max:
+
+                    raise ValueError(
+                        f"Practical marks for {student.student_id or student.id} cannot exceed {practical_max}."
+                    )
+
+                # --------------------------------------------
+                # TOTAL
+                # --------------------------------------------
+
+                total = (
+                    theory + practical
+                ).quantize(
+                    Decimal("0.01")
+                )
+
+                # --------------------------------------------
+                # PERCENTAGE
+                # --------------------------------------------
+
+                full_marks = Decimal(
+                    str(
+                        subject.full_marks or 100
+                    )
+                )
+
+                if full_marks > 0:
+
+                    percentage = (
+                        total / full_marks
+                    ) * Decimal("100")
+
+                else:
+
+                    percentage = Decimal("0.00")
+
+                percentage = percentage.quantize(
+                    Decimal("0.01")
+                )
+
+                # --------------------------------------------
+                # GRADE + GPA
+                # --------------------------------------------
+
+                grade_result = calculate_grade_and_gpa(
+                    percentage
+                )
+
+                grade = grade_result["grade"]
+
+                gpa = min(
+                    grade_result["gpa"],
+                    Decimal("4.00"),
+                )
+
+                # --------------------------------------------
+                # REMARK
+                # --------------------------------------------
+
+                remarks = (
+                    row.get("remarks")
+                    or ""
+                ).strip()
+
+                # --------------------------------------------
+                # SAVE OR UPDATE ENTRY
+                # --------------------------------------------
+
+                defaults = {
+                    "exam": exam,
+                    "theory_marks": theory,
+                    "practical_marks": practical,
+                    "total_marks": total,
+                    "percentage": percentage,
+                    "grade": grade,
+                    "gpa": gpa,
+                    "remarks": remarks,
+                    "entered_by": teacher,
+                    "status": status,
+                }
+
+                mark_entry = MarkEntry.objects.filter(
+                    student=student,
+                    academic_year=academic_year,
+                    school_class=school_class,
+                    section=section,
+                    subject=subject,
+                    exam_terminal=terminal,
+                ).first()
+
+                if mark_entry:
+                    for key, val in defaults.items():
+                        setattr(mark_entry, key, val)
+                    mark_entry.save()
+                else:
+                    MarkEntry.objects.create(
+                        student=student,
+                        academic_year=academic_year,
+                        school_class=school_class,
+                        section=section,
+                        subject=subject,
+                        exam_terminal=terminal,
+                        **defaults
+                    )
+
+                saved_count += 1
+
+    except ValueError as exc:
+
+        return JsonResponse({
+            "success": False,
+            "message": str(exc),
+        }, status=400)
+
+    except Exception as exc:
+
+        import traceback
+        traceback.print_exc()
+
+        return JsonResponse({
+            "success": False,
+            "message": (
+                f"Unable to save marks: {str(exc)}"
+            ),
+        }, status=500)
+
+    # ========================================================
+    # RESPONSE
+    # ========================================================
+
+    action_msg = "Student marks updated successfully." if is_update else "Student marks saved successfully."
+    action_type = "updated" if is_update else "created"
+
+    return JsonResponse({
+        "success": True,
+        "action": action_type,
+        "is_update": is_update,
+        "message": action_msg,
+        "saved_count": saved_count,
+    })
+
+
+@role_required("teacher")
+@require_POST
+def teacher_marks_delete(request, mark_id):
+    """
+    Delete a specific student mark entry.
+    """
+    mark = get_object_or_404(MarkEntry, pk=mark_id)
+
+    teacher = getattr(request.user, "teacher", None) or getattr(request.user, "teacher_profile", None)
+    is_admin_user = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+    if not teacher and not is_admin_user:
+        return JsonResponse({"success": False, "message": "Teacher profile not found."}, status=403)
+
+    if teacher:
+        assignment_filter = {
+            "teacher": teacher,
+            "academic_year": mark.academic_year,
+            "school_class": mark.school_class,
+            "subject": mark.subject,
+        }
+        allowed = (
+            TeacherSubjectAssignment.objects.filter(**assignment_filter, section=mark.section).exists()
+            or TeacherSubjectAssignment.objects.filter(**assignment_filter, section__isnull=True).exists()
+        )
+        if not allowed and not is_admin_user:
+            return JsonResponse({"success": False, "message": "You are not authorized to delete this mark entry."}, status=403)
+
+    if mark.status == "published":
+        return JsonResponse({"success": False, "message": "Published mark entries cannot be deleted."}, status=400)
+
+    mark.delete()
+    return JsonResponse({
+        "success": True,
+        "message": "Student mark entry deleted successfully.",
+        "mark_id": mark_id,
+    })
+
+# ============================================================
+# PARSE MARK
+# ============================================================
+
+def parse_mark(value):
+    """
+    Safely convert submitted marks to Decimal.
+    """
+
+    if value in [
+        None,
+        "",
+        "null",
+        "undefined",
+    ]:
+
+        return None
+
+    try:
+
+        value = Decimal(
+            str(value)
+        )
+
+    except (
+        InvalidOperation,
+        ValueError,
+        TypeError,
+    ):
+
+        raise ValueError(
+            f"Invalid marks value: {value}"
+        )
+
+    if value < 0:
+
+        raise ValueError(
+            "Marks cannot be negative."
+        )
+
+    return value
+
+
+@role_required("admin", "teacher")
+def marks_verify(request):
+    """
+    Teacher & Admin marks verification, auditing, and CRUD management view.
+    - Teachers can verify and confirm marks (submitted status).
+    - Only Admin can publish results (published status).
+    """
+    is_admin_user = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+
+    # ========================================================
+    # POST: HANDLE CRUD & BULK ACTIONS
+    # ========================================================
+    if request.method == "POST":
+        action = request.POST.get("action")
+        entry_ids = request.POST.getlist("entry_ids")
+        single_entry_id = request.POST.get("entry_id")
+
+        if single_entry_id and single_entry_id not in entry_ids:
+            entry_ids.append(single_entry_id)
+
+        if action == "delete":
+            if entry_ids:
+                deleted_count, _ = MarkEntry.objects.filter(id__in=entry_ids).delete()
+                messages.success(request, f"{deleted_count} mark entry record(s) deleted successfully.")
+            else:
+                messages.warning(request, "No mark entry selected for deletion.")
+
+        elif action in ["publish_all", "publish"]:
+            if not is_admin_user:
+                messages.error(request, "Permission denied. Only school administrators are authorized to publish examination results.")
+            elif entry_ids:
+                updated_count = MarkEntry.objects.filter(id__in=entry_ids).update(status="published")
+                messages.success(request, f"{updated_count} mark entry record(s) published successfully. Result is now visible to students.")
+            else:
+                messages.warning(request, "No mark entries selected for publishing.")
+
+        elif action in ["submit_all", "submit", "verify_all", "verify"]:
+            if entry_ids:
+                updated_count = MarkEntry.objects.filter(id__in=entry_ids).update(status="submitted")
+                messages.success(request, f"{updated_count} mark entry record(s) verified and confirmed by teacher.")
+            else:
+                messages.warning(request, "No mark entries selected to verify.")
+
+        elif action in ["draft_all", "draft"]:
+            if entry_ids:
+                updated_count = MarkEntry.objects.filter(id__in=entry_ids).update(status="draft")
+                messages.success(request, f"{updated_count} mark entry record(s) returned to draft status.")
+            else:
+                messages.warning(request, "No mark entries selected to revert to draft.")
+
+        elif action == "update_single":
+            mark_id = request.POST.get("mark_id")
+            if mark_id:
+                mark_entry = MarkEntry.objects.filter(id=mark_id).first()
+                if mark_entry:
+                    try:
+                        theory_raw = request.POST.get("theory_marks", "0")
+                        practical_raw = request.POST.get("practical_marks", "0")
+                        remarks = request.POST.get("remarks", "").strip()
+
+                        theory = Decimal(str(theory_raw or "0"))
+                        practical = Decimal(str(practical_raw or "0"))
+                        total = (theory + practical).quantize(Decimal("0.01"))
+
+                        full_marks = Decimal(str(mark_entry.subject.full_marks or 100))
+                        percentage = ((total / full_marks) * Decimal("100")).quantize(Decimal("0.01")) if full_marks > 0 else Decimal("0.00")
+
+                        grade_result = calculate_grade_and_gpa(percentage)
+                        gpa = min(grade_result["gpa"], Decimal("4.00"))
+
+                        mark_entry.theory_marks = theory
+                        mark_entry.practical_marks = practical
+                        mark_entry.total_marks = total
+                        mark_entry.percentage = percentage
+                        mark_entry.grade = grade_result["grade"]
+                        mark_entry.gpa = gpa
+                        mark_entry.remarks = remarks
+                        mark_entry.save()
+
+                        messages.success(request, f"Mark entry for {mark_entry.student} updated successfully.")
+                    except Exception as e:
+                        messages.error(request, f"Failed to update mark entry: {str(e)}")
+
+        query_string = request.META.get("QUERY_STRING", "")
+        if query_string:
+            return redirect(f"{request.path}?{query_string}")
+        return redirect("academics:marks_verify")
+
+    # ========================================================
+    # GET: FILTERING & RETRIEVAL
+    # ========================================================
+    qs = MarkEntry.objects.select_related(
+        "student",
+        "student__user",
+        "school_class",
+        "section",
+        "subject",
+        "exam",
+        "academic_year",
+    ).all()
+
+    year_id = request.GET.get("academic_year", "").strip()
+    class_id = request.GET.get("school_class", "").strip()
+    section_id = request.GET.get("section", "").strip()
+    subject_id = request.GET.get("subject", "").strip()
+    exam_id = request.GET.get("exam", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+    search_query = request.GET.get("search", "").strip()
+
+    if year_id.isdigit():
+        qs = qs.filter(academic_year_id=int(year_id))
+    if class_id.isdigit():
+        qs = qs.filter(school_class_id=int(class_id))
+    if section_id.isdigit():
+        qs = qs.filter(section_id=int(section_id))
+    if subject_id.isdigit():
+        qs = qs.filter(subject_id=int(subject_id))
+    if exam_id.isdigit():
+        qs = qs.filter(exam_id=int(exam_id))
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    if search_query:
+        qs = qs.filter(
+            Q(student__student_id__icontains=search_query) |
+            Q(student__user__first_name__icontains=search_query) |
+            Q(student__user__last_name__icontains=search_query) |
+            Q(student__roll_no__icontains=search_query)
+        )
+
+    # Calculate summary stat metrics
+    total_count = qs.count()
+    draft_count = qs.filter(status="draft").count()
+    submitted_count = qs.filter(status="submitted").count()
+    published_count = qs.filter(status="published").count()
+
+    context = {
+        "marks_entries": qs.order_by("-id"),
+        "total_count": total_count,
+        "draft_count": draft_count,
+        "submitted_count": submitted_count,
+        "published_count": published_count,
+        "is_admin_user": is_admin_user,
+        "academic_years": AcademicYear.objects.all(),
+        "classes": SchoolClass.objects.all(),
+        "sections": Section.objects.all(),
+        "subjects": Subject.objects.all(),
+        "exams": Exam.objects.all(),
+        "selected_filters": {
+            "academic_year": year_id,
+            "school_class": class_id,
+            "section": section_id,
+            "subject": subject_id,
+            "exam": exam_id,
+            "status": status_filter,
+            "search": search_query,
+        },
+    }
+    return render(request, "teachers/marks_verify.html", context)

@@ -17,7 +17,7 @@
             <p class="text-sm text-slate-500 mt-1">Updating marks for {{ mark_entry.student.user.get_full_name|default:mark_entry.student.user.username }} (Roll: {{ mark_entry.student.roll_no|default:"N/A" }})</p>
         </div>
 
-        <a href="{% url 'marks_verify' %}" class="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+        <a href="{% url 'academics:marks_verify' %}" class="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
@@ -123,7 +123,7 @@
 
             <!-- Submit Button Footer -->
             <div class="pt-6 border-t border-slate-200 flex items-center justify-end gap-3">
-                <a href="{% url 'marks_verify' %}" class="text-sm font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-lg transition">
+                <a href="{% url 'academics:marks_verify' %}" class="text-sm font-semibold text-slate-600 hover:text-slate-800 px-4 py-2 rounded-lg transition">
                     Cancel
                 </a>
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition shadow-md shadow-indigo-500/20">

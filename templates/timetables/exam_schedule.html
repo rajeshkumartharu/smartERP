@@ -35,7 +35,7 @@
       {% if editing_schedule %}Edit Exam Schedule Entry{% else %}Add Exam Schedule Entry{% endif %}
     </h2>
 
-    <form method="POST" action="{% if editing_schedule %}{% url 'exam_schedule_edit' editing_schedule.id %}{% else %}{% url 'exam_schedule' %}{% endif %}" class="space-y-4" novalidate>
+    <form method="POST" action="{% if editing_schedule %}{% url 'exam_schedule_edit' editing_schedule.id %}{% else %}{% url 'academics:exam_schedule' %}{% endif %}" class="space-y-4" novalidate>
       {% csrf_token %}
 
       {% if form.non_field_errors %}
@@ -217,8 +217,8 @@
               <span class="font-semibold text-emerald-600">{{ sch.pass_marks|floatformat:0 }}</span> / <span class="font-bold text-slate-800">{{ sch.max_marks|floatformat:0 }}</span>
             </td>
             <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-              <a href="{% url 'exam_schedule_edit' sch.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-              <form method="POST" action="{% url 'academics_delete' 'exam-schedule' sch.id %}" onsubmit="return confirm('Delete this exam schedule entry?');" class="inline">
+              <a href="{% url 'academics:exam_schedule_edit' sch.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+              <form method="POST" action="{% url 'academics:academics_delete' 'exam-schedule' sch.id %}" onsubmit="return confirm('Delete this exam schedule entry?');" class="inline">
                 {% csrf_token %}
                 <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
               </form>

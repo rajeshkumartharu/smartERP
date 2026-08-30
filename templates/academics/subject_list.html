@@ -17,7 +17,7 @@
         <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
             {% if editing_subject %}Edit subject: {{ editing_subject.name }}{% else %}Add subject{% endif %}
         </h2>
-        <form method="POST" action="{% if editing_subject %}{% url 'subject_edit' editing_subject.id %}{% else %}{% url 'subject_list' %}{% endif %}" novalidate>
+        <form method="POST" action="{% if editing_subject %}{% url 'academics:subject_edit' editing_subject.id %}{% else %}{% url 'academics:subject_list' %}{% endif %}" novalidate>
             {% csrf_token %}
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -91,7 +91,7 @@
                     {% if editing_subject %}Update subject{% else %}Add subject{% endif %}
                 </button>
                 {% if editing_subject %}
-                <a href="{% url 'subject_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
+                <a href="{% url 'academics:subject_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
                 {% endif %}
             </div>
 
@@ -140,8 +140,8 @@
                     </td>
                     <td class="px-4 py-3 capitalize text-slate-600">{{ subject.status }}</td>
                     <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-                        <a href="{% url 'subject_edit' subject.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-                        <form method="POST" action="{% url 'academics_delete' 'subject' subject.id %}" onsubmit="return confirm('Delete {{ subject.name }}?');" class="inline">
+                        <a href="{% url 'academics:subject_edit' subject.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+                        <form method="POST" action="{% url 'academics:academics_delete' 'subject' subject.id %}" onsubmit="return confirm('Delete {{ subject.name }}?');" class="inline">
                             {% csrf_token %}
                             <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
                         </form>

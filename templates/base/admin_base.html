@@ -6,6 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}SmartSchool — Admin{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
@@ -439,11 +442,51 @@
     .user-dropdown{ right:-8px; }
   }
 
-  @media (max-width: 420px){
-    .stat-grid{ grid-template-columns:1fr; }
-    .content{ padding:14px 12px 32px; }
-    .sidebar{ width:86vw; min-width:0; }
+  /* Notification Dropdown Styles */
+  .notification-dropdown-wrap { position: relative; }
+  .notif-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 320px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+    display: none;
+    z-index: 1000;
+    overflow: hidden;
   }
+  .notif-dropdown-menu.active { display: block; }
+  .notif-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+  }
+  .notif-header .title { font-size: 13px; font-weight: 700; color: #0f172a; }
+  .notif-header .count-badge {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .notif-body { max-height: 300px; overflow-y: auto; }
+  .notif-item { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s ease; text-align: left; }
+  .notif-item:hover { background: #f8fafc; }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .notif-item-title { font-size: 12px; font-weight: 700; color: #1e293b; line-height: 1.3; }
+  .pin-tag { font-size: 10px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  .notif-item-desc { font-size: 11px; color: #64748b; line-height: 1.4; margin: 0 0 4px; }
+  .notif-item-meta { font-size: 10px; color: #94a3b8; }
+  .notif-empty { padding: 24px 16px; text-align: center; font-size: 12px; color: #94a3b8; }
+  .notif-footer-link { display: block; padding: 10px 16px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 11px; font-weight: 700; color: #0f172a; text-decoration: none; }
+  .notif-footer-link:hover { background: #f1f5f9; }
 </style>
 {% block extra_head %}{% endblock %}
 </head>
@@ -468,6 +511,12 @@
       <span class="group-label">Dashboard</span>
     </a>
 
+    <!-- Leave Requests (single link, no submenu) -->
+    <a class="nav-link-single {% if request.resolver_match.url_name == 'admin_leave_requests' %}active{% endif %}" href="{% url 'admin_leave_requests' %}">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9 16l2 2 4-4"/></svg>
+      <span class="group-label">Leave Requests</span>
+    </a>
+
     <!-- Students -->
     <div class="nav-group">
       <button class="nav-group-btn" type="button">
@@ -479,8 +528,7 @@
         <a href="{% url 'student_list' %}" class="{% if request.resolver_match.url_name == 'student_list' %}active{% endif %}">All Students</a>
         <a href="{% url 'register_student' %}" class="{% if request.resolver_match.url_name == 'student_add' %}active{% endif %}">Add Student</a>
         <a href="{% url 'import_students' %}" class="{% if request.resolver_match.url_name == 'import_students' %}active{% endif %}">Bulk Import Students</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'student_promotion' %}active{% endif %}">Student Promotion</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'student_alumni' %}active{% endif %}">Alumni / Inactive Students</a>
+        <a href="{% url 'inactive_alumni_students' %}" class="{% if request.resolver_match.url_name == 'inactive_alumni_students' %}active{% endif %}">Alumni / Inactive Students</a>
       </div>
     </div>
 
@@ -529,16 +577,16 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="{% url 'academic_year_list' %}" class="{% if request.resolver_match.url_name == 'academic_year_list' %}active{% endif %}">Academic Years</a>
-        <a href="{% url 'level_list' %}" class="{% if request.resolver_match.url_name == 'level_list' %}active{% endif %}">Levels</a>
-        <a href="{% url 'class_list' %}" class="{% if request.resolver_match.url_name == 'class_list' %}active{% endif %}">Classes</a>
-        <a href="{% url 'section_list' %}" class="{% if request.resolver_match.url_name == 'section_list' %}active{% endif %}">Sections</a>
-        <a href="{% url 'faculty_list' %}" class="{% if request.resolver_match.url_name == 'faculty_list' %}active{% endif %}">Faculties</a>
-        <a href="{% url 'shift_list' %}" class="{% if request.resolver_match.url_name == 'shift_list' %}active{% endif %}">Shifts</a>
-        <a href="{% url 'subject_list' %}" class="{% if request.resolver_match.url_name == 'subject_list' %}active{% endif %}">Subjects</a>
-        <a href="{% url 'subject_class_mapping_list' %}" class="{% if request.resolver_match.url_name == 'subject_class_mapping' %}active{% endif %}">Subject-Class Mapping</a>
-        <a href="{% url 'teacher_subject_assignment_list' %}" class="{% if request.resolver_match.url_name == 'teacher_subject_assignment_list' %}active{% endif %}">Teacher Subject Assignment</a>
-        <a href="{% url 'assigned_class_teacher' %}" class="{% if request.resolver_match.url_name == 'assigned_class_teacher' %}active{% endif %}">Assigned Class Teacher</a>
+        <a href="{% url 'academics:academic_year_list' %}" class="{% if request.resolver_match.url_name == 'academic_year_list' %}active{% endif %}">Academic Years</a>
+        <a href="{% url 'academics:level_list' %}" class="{% if request.resolver_match.url_name == 'level_list' %}active{% endif %}">Levels</a>
+        <a href="{% url 'academics:class_list' %}" class="{% if request.resolver_match.url_name == 'class_list' %}active{% endif %}">Classes</a>
+        <a href="{% url 'academics:section_list' %}" class="{% if request.resolver_match.url_name == 'section_list' %}active{% endif %}">Sections</a>
+        <a href="{% url 'academics:faculty_list' %}" class="{% if request.resolver_match.url_name == 'faculty_list' %}active{% endif %}">Faculties</a>
+        <a href="{% url 'academics:shift_list' %}" class="{% if request.resolver_match.url_name == 'shift_list' %}active{% endif %}">Shifts</a>
+        <a href="{% url 'academics:subject_list' %}" class="{% if request.resolver_match.url_name == 'subject_list' %}active{% endif %}">Subjects</a>
+        <a href="{% url 'academics:subject_class_mapping_list' %}" class="{% if request.resolver_match.url_name == 'subject_class_mapping' %}active{% endif %}">Subject-Class Mapping</a>
+        <a href="{% url 'academics:teacher_subject_assignment_list' %}" class="{% if request.resolver_match.url_name == 'teacher_subject_assignment_list' %}active{% endif %}">Teacher Subject Assignment</a>
+        <a href="{% url 'academics:assigned_class_teacher' %}" class="{% if request.resolver_match.url_name == 'assigned_class_teacher' %}active{% endif %}">Assigned Class Teacher</a>
       </div>
     </div>
 
@@ -550,9 +598,9 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="{% url 'class_timetable' %}" class="{% if request.resolver_match.url_name == 'class_timetable' %}active{% endif %}">Class Timetable</a>
-        <a href="{% url 'teacher_timetable' %}" class="{% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}">Teacher Timetable</a>
-        <a href="{% url 'exam_schedule' %}" class="{% if request.resolver_match.url_name == 'exam_schedule' %}active{% endif %}">Exam Schedule</a>
+        <a href="{% url 'academics:class_timetable' %}" class="{% if request.resolver_match.url_name == 'class_timetable' %}active{% endif %}">Class Timetable</a>
+        <a href="{% url 'academics:teacher_timetable' %}" class="{% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}">Teacher Timetable</a>
+        <a href="{% url 'academics:exam_schedule' %}" class="{% if request.resolver_match.url_name == 'exam_schedule' %}active{% endif %}">Exam Schedule</a>
       </div>
     </div>
 
@@ -564,10 +612,10 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="{% url 'teacher_attendance_history' %}" class="{% if request.resolver_match.url_name == 'attendance_overview' %}active{% endif %}">Daily Attendance Overview</a>
-        <a href="{% url 'admin_attendance_list' %}" class="{% if request.resolver_match.url_name == 'attendance_reports' %}active{% endif %}">Attendance Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'low_attendance_alerts' %}active{% endif %}">Low Attendance Alerts</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'attendance_settings' %}active{% endif %}">Attendance Settings</a>
+        <a href="{% url 'admin_daily_attendance_report' %}" class="{% if request.resolver_match.url_name == 'admin_daily_attendance_report' %}active{% endif %}">Daily Attendance Report</a>
+        <a href="{% url 'admin_attendance_list' %}" class="{% if request.resolver_match.url_name == 'admin_attendance_list' %}active{% endif %}">Attendance Records</a>
+        <a href="{% url 'admin_leave_requests' %}" class="{% if request.resolver_match.url_name == 'admin_leave_requests' %}active{% endif %}">Student Leave Requests</a>
+        <a href="{% url 'low_attendance_alerts' %}" class="{% if request.resolver_match.url_name == 'low_attendance_alerts' %}active{% endif %}">Low Attendance Alerts</a>
       </div>
     </div>
 
@@ -579,10 +627,9 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'exam_list' %}active{% endif %}">Exams</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'result_list' %}active{% endif %}">Results</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'grade_rules' %}active{% endif %}">Grade Rules</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'report_cards' %}active{% endif %}">Report Cards</a>
+        <a href="{% url 'admin_results' %}" class="{% if request.resolver_match.url_name == 'admin_results' or request.resolver_match.url_name == 'result_list' %}active{% endif %}">Results</a>
+        <a href="{% url 'grade_rules' %}" class="{% if request.resolver_match.url_name == 'grade_rules' %}active{% endif %}">Grade Rules</a>
+        <a href="{% url 'report_cards' %}" class="{% if request.resolver_match.url_name == 'report_cards' %}active{% endif %}">Report Cards</a>
       </div>
     </div>
 
@@ -594,11 +641,10 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'student_status_dashboard' %}active{% endif %}">Student Status Dashboard</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'at_risk_students' %}active{% endif %}">At Risk Students</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'attendance_marks_analysis' %}active{% endif %}">Attendance vs Marks Analysis</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'performance_trends' %}active{% endif %}">Performance Trends</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'recommendations' %}active{% endif %}">Recommendations</a>
+        <a href="{% url 'admin_student_evaluations' %}" class="{% if request.resolver_match.url_name == 'admin_student_evaluations' %}active{% endif %}">Student Status Evaluation</a>
+        <a href="{% url 'at_risk_students' %}" class="{% if request.resolver_match.url_name == 'at_risk_students' %}active{% endif %}">At Risk Students</a>
+        <a href="{% url 'performance_trends' %}" class="{% if request.resolver_match.url_name == 'performance_trends' %}active{% endif %}">Performance Trends</a>
+        <a href="{% url 'admin_recommendations' %}" class="{% if request.resolver_match.url_name == 'admin_recommendations' %}active{% endif %}">Recommendations</a>
       </div>
     </div>
 
@@ -610,59 +656,8 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
       <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'announcements' %}active{% endif %}">Announcements</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'send_notification' %}active{% endif %}">Send Notification</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'notification_history' %}active{% endif %}">Notification History</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'notification_templates' %}active{% endif %}">Templates</a>
-      </div>
-    </div>
-
-    <!-- Reports -->
-    <div class="nav-group">
-      <button class="nav-group-btn" type="button">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
-        <span class="group-label">Reports</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-      <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'student_reports' %}active{% endif %}">Student Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'attendance_reports_full' %}active{% endif %}">Attendance Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'result_reports' %}active{% endif %}">Result Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'performance_reports' %}active{% endif %}">Performance Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'teacher_reports' %}active{% endif %}">Teacher Reports</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'export_center' %}active{% endif %}">Export Center</a>
-      </div>
-    </div>
-
-    <!-- Settings -->
-    <div class="nav-group">
-      <button class="nav-group-btn" type="button">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span class="group-label">Settings</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-      <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'school_profile' %}active{% endif %}">School Profile</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'academic_settings' %}active{% endif %}">Academic Settings</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'attendance_rules' %}active{% endif %}">Attendance Rules</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'result_rules' %}active{% endif %}">Result Rules</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'notification_settings' %}active{% endif %}">Notification Settings</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'branding_settings' %}active{% endif %}">Branding</a>
-      </div>
-    </div>
-
-    <!-- Audit Logs -->
-    <div class="nav-group">
-      <button class="nav-group-btn" type="button">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="8" x2="17" y2="8"/><line x1="9" y1="12" x2="17" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/><line x1="6" y1="8" x2="6.01" y2="8"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="6" y1="16" x2="6.01" y2="16"/></svg>
-        <span class="group-label">Audit Logs</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-      <div class="nav-sub">
-        <a href="" class="{% if request.resolver_match.url_name == 'activity_logs' %}active{% endif %}">Activity Logs</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'attendance_logs' %}active{% endif %}">Attendance Logs</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'result_logs' %}active{% endif %}">Result Logs</a>
-        <a href="" class="{% if request.resolver_match.url_name == 'login_logs' %}active{% endif %}">Login Logs</a>
+        <a href="{% url 'admin_announcements' %}" class="{% if request.resolver_match.url_name == 'admin_announcements' %}active{% endif %}">Announcements</a>
+        <a href="{% url 'notification_history' %}" class="{% if request.resolver_match.url_name == 'notification_history' %}active{% endif %}">Notification History</a>
       </div>
     </div>
 
@@ -687,9 +682,45 @@
     </div>
 
     <div class="topbar-right">
-      <button class="icon-btn badge-dot" title="Notifications">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      </button>
+      <div class="notification-dropdown-wrap" style="position: relative;">
+        <button class="icon-btn {% if topbar_announcements_count > 0 %}badge-dot{% endif %}" id="notifBellBtn" title="Notifications" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+
+        <div class="notif-dropdown-menu" id="notifDropdownMenu">
+          <div class="notif-header">
+            <div class="title font-bold text-slate-800">Notifications</div>
+            <span class="count-badge">{{ topbar_announcements_count }}</span>
+          </div>
+
+          <div class="notif-body">
+            {% for a in topbar_announcements %}
+              <div class="notif-item">
+                <div class="notif-item-head">
+                  <span class="notif-item-title">{{ a.title }}</span>
+                  {% if a.is_pinned %}<span class="pin-tag">📌 Pinned</span>{% endif %}
+                </div>
+                <p class="notif-item-desc">{{ a.content|truncatewords:14 }}</p>
+                <div class="notif-item-meta">{{ a.created_at|timesince }} ago</div>
+              </div>
+            {% empty %}
+              <div class="notif-empty">
+                <svg style="width:24px; height:24px; margin:0 auto 8px; color:#cbd5e1;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                <div>No announcements yet</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div style="display:flex; border-top:1px solid #f1f5f9;">
+            <a href="{% url 'admin_announcements' %}" class="notif-footer-link" style="flex:1; border-top:none; border-right:1px solid #f1f5f9;">
+              Announcements
+            </a>
+            <a href="{% url 'notification_history' %}" class="notif-footer-link" style="flex:1; border-top:none;">
+              Full History →
+            </a>
+          </div>
+        </div>
+      </div>
       <button class="icon-btn" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -772,9 +803,20 @@ document.getElementById('userChipToggle').addEventListener('click', (e) => {
   e.stopPropagation();
   userMenu.classList.toggle('open');
 });
-document.addEventListener('click', (e) => {
-  if (!userMenu.contains(e.target)) userMenu.classList.remove('open');
-});
+// ---- Notification Dropdown ----
+const notifBellBtn = document.getElementById('notifBellBtn');
+const notifDropdownMenu = document.getElementById('notifDropdownMenu');
+if (notifBellBtn && notifDropdownMenu) {
+  notifBellBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    notifDropdownMenu.classList.toggle('active');
+  });
+  document.addEventListener('click', (e) => {
+    if (!notifDropdownMenu.contains(e.target) && e.target !== notifBellBtn) {
+      notifDropdownMenu.classList.remove('active');
+    }
+  });
+}
 </script>
 {% block extra_js %}{% endblock %}
 

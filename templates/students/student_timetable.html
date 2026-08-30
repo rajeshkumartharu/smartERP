@@ -1,0 +1,322 @@
+{% extends 'base/student_base.html' %}
+{% load static %}
+
+{% block title %}My Class Timetable — SmartSchool{% endblock %}
+{% block breadcrumb %}Class Timetable{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timetable-page {
+        padding: 10px 0 30px;
+    }
+
+    .tt-header {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .tt-header h1 {
+        font-size: 24px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .tt-header p {
+        color: var(--muted, #6b7280);
+        margin: 0;
+        font-size: 13.5px;
+    }
+
+    /* Filter Bar */
+    .filter-panel {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 600;
+        border: 1px solid var(--line, #e4dcc7);
+        background: var(--card, #ffffff);
+        color: var(--slate, #475569);
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+        background: var(--paper, #f6f2e7);
+        color: var(--ink, #1b2a4a);
+    }
+
+    .filter-btn.active {
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        border-color: var(--ink, #1b2a4a);
+    }
+
+    /* Day Card */
+    .day-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        margin-bottom: 24px;
+        overflow: hidden;
+    }
+
+    .day-card.today-highlight {
+        border: 2px solid var(--ink, #1b2a4a);
+    }
+
+    .day-head {
+        background: var(--paper, #f6f2e7);
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .day-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .day-title h2 {
+        font-size: 18px;
+        font-weight: 750;
+        margin: 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .badge-today {
+        background: #1b2a4a;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 12px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+
+    .slot-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .slot-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .slot-table th,
+    .slot-table td {
+        padding: 14px 20px;
+        text-align: left;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        font-size: 13.5px;
+    }
+
+    .slot-table th {
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted, #6b7280);
+        background: #faf8f3;
+        font-weight: 700;
+    }
+
+    .slot-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .time-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-weight: 600;
+        color: var(--ink, #1b2a4a);
+        background: var(--paper, #f6f2e7);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        border: 1px solid var(--line, #e4dcc7);
+    }
+
+    .room-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: #e7eaf2;
+        color: #1b2a4a;
+        font-weight: 600;
+        font-size: 12px;
+    }
+
+    .btn-print {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .btn-print:hover {
+        opacity: 0.9;
+    }
+
+    @media print {
+        body { background: #ffffff !important; color: #000000 !important; }
+        .sidebar, .topbar, .filter-panel, .btn-print, .breadcrumb-bar { display: none !important; }
+        .main { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+        .day-card { border: 1px solid #000000 !important; page-break-inside: avoid; }
+    }
+
+    @media (max-width: 640px) {
+        .day-head { flex-direction: column; align-items: flex-start; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="timetable-page">
+
+    <!-- Page Header -->
+    <div class="tt-header">
+        <div>
+            <h1>My Class Timetable</h1>
+            <p>
+                Class: <strong style="color: var(--ink);">{{ student.school_class.name|default:"—" }}{% if student.section %} - {{ student.section.name }}{% endif %}</strong>
+                &nbsp;|&nbsp; Academic Year: <strong style="color: var(--ink);">{{ student.academic_year|default:"—" }}</strong>
+            </p>
+        </div>
+        <button onclick="window.print()" class="btn-print">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print Timetable
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-panel">
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--ink);">Select Day of Week:</div>
+        <div class="filter-btn-group">
+            <a href="{% url 'student_timetable' %}" class="filter-btn {% if not selected_day %}active{% endif %}">Full Week</a>
+            <a href="{% url 'student_timetable' %}?day=sunday" class="filter-btn {% if selected_day == 'sunday' %}active{% endif %}">Sunday</a>
+            <a href="{% url 'student_timetable' %}?day=monday" class="filter-btn {% if selected_day == 'monday' %}active{% endif %}">Monday</a>
+            <a href="{% url 'student_timetable' %}?day=tuesday" class="filter-btn {% if selected_day == 'tuesday' %}active{% endif %}">Tuesday</a>
+            <a href="{% url 'student_timetable' %}?day=wednesday" class="filter-btn {% if selected_day == 'wednesday' %}active{% endif %}">Wednesday</a>
+            <a href="{% url 'student_timetable' %}?day=thursday" class="filter-btn {% if selected_day == 'thursday' %}active{% endif %}">Thursday</a>
+            <a href="{% url 'student_timetable' %}?day=friday" class="filter-btn {% if selected_day == 'friday' %}active{% endif %}">Friday</a>
+            <a href="{% url 'student_timetable' %}?day=saturday" class="filter-btn {% if selected_day == 'saturday' %}active{% endif %}">Saturday</a>
+        </div>
+    </div>
+
+    <!-- Routine Schedules -->
+    {% for day in days_routine %}
+    {% if day.count > 0 or selected_day %}
+    <div class="day-card {% if day.is_today %}today-highlight{% endif %}">
+        <div class="day-head">
+            <div class="day-title">
+                <h2>{{ day.day_name }}</h2>
+                {% if day.is_today %}
+                    <span class="badge-today">Today</span>
+                {% endif %}
+            </div>
+            <div style="font-size: 13px; color: var(--muted); font-weight: 500;">
+                {{ day.count }} Class Period{{ day.count|pluralize }} Scheduled
+            </div>
+        </div>
+
+        <div class="slot-table-wrapper">
+            <table class="slot-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Time Slot</th>
+                        <th style="width: 30%;">Subject</th>
+                        <th style="width: 30%;">Teacher</th>
+                        <th style="width: 15%;">Room / Hall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in day.slots %}
+                    <tr>
+                        <td>
+                            <span class="time-badge">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                {{ slot.start_time|time:"h:i A" }} – {{ slot.end_time|time:"h:i A" }}
+                            </span>
+                        </td>
+                        <td style="font-weight: 700; color: var(--ink);">
+                            {{ slot.subject.name }}
+                            {% if slot.subject.code %}
+                                <span style="font-size: 11.5px; font-weight: normal; color: var(--muted);">({{ slot.subject.code }})</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--ink);">
+                            {% if slot.teacher and slot.teacher.user %}
+                                {{ slot.teacher.user.get_full_name|default:slot.teacher.user.username }}
+                            {% else %}
+                                <span style="color: var(--muted);">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if slot.room_number %}
+                                <span class="room-badge">{{ slot.room_number }}</span>
+                            {% else %}
+                                <span style="color: var(--muted);">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 30px; color: var(--muted); font-size: 13px;">
+                            No classes scheduled for {{ day.day_name }}.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% empty %}
+    <div class="day-card" style="padding: 50px 20px; text-align: center;">
+        <h3 style="margin-bottom: 8px; color: var(--ink);">No Class Timetable Found</h3>
+        <p style="font-size: 13.5px; color: var(--muted); margin: 0;">
+            No weekly timetable routine has been uploaded for your class yet. Please contact your school administrator.
+        </p>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

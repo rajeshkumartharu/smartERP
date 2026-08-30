@@ -17,7 +17,7 @@
         <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
             {% if editing_faculty %}Edit faculty: {{ editing_faculty.name }}{% else %}Add faculty{% endif %}
         </h2>
-        <form method="POST" action="{% if editing_faculty %}{% url 'faculty_edit' editing_faculty.id %}{% else %}{% url 'faculty_list' %}{% endif %}" novalidate>
+        <form method="POST" action="{% if editing_faculty %}{% url 'academics:faculty_edit' editing_faculty.id %}{% else %}{% url 'academics:faculty_list' %}{% endif %}" novalidate>
             {% csrf_token %}
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -55,7 +55,7 @@
                     {% if editing_faculty %}Update faculty{% else %}Add faculty{% endif %}
                 </button>
                 {% if editing_faculty %}
-                <a href="{% url 'faculty_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
+                <a href="{% url 'academics:faculty_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
                 {% endif %}
             </div>
 
@@ -92,8 +92,8 @@
                     <td class="px-4 py-3 text-slate-600">{{ faculty.level.name }}</td>
                     <td class="px-4 py-3 text-slate-500">{{ faculty.code|default:"—" }}</td>
                     <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-                        <a href="{% url 'faculty_edit' faculty.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-                        <form method="POST" action="{% url 'academics_delete' 'faculty' faculty.id %}" onsubmit="return confirm('Delete {{ faculty.name }}?');" class="inline">
+                        <a href="{% url 'academics:faculty_edit' faculty.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+                        <form method="POST" action="{% url 'academics:academics_delete' 'faculty' faculty.id %}" onsubmit="return confirm('Delete {{ faculty.name }}?');" class="inline">
                             {% csrf_token %}
                             <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
                         </form>

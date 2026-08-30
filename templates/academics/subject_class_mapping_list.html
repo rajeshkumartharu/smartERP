@@ -17,7 +17,7 @@
         <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400 border-b border-slate-100 pb-2 mb-4">
             {% if editing_mapping %}Edit mapping: {{ editing_mapping.subject.name }} (Class {{ editing_mapping.school_class.name }}){% else %}Add mapping{% endif %}
         </h2>
-        <form method="POST" action="{% if editing_mapping %}{% url 'subject_class_mapping_edit' editing_mapping.id %}{% else %}{% url 'subject_class_mapping_list' %}{% endif %}" novalidate>
+        <form method="POST" action="{% if editing_mapping %}{% url 'academics:subject_class_mapping_edit' editing_mapping.id %}{% else %}{% url 'academics:subject_class_mapping_list' %}{% endif %}" novalidate>
             {% csrf_token %}
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -62,7 +62,7 @@
                     {% if editing_mapping %}Update mapping{% else %}Add mapping{% endif %}
                 </button>
                 {% if editing_mapping %}
-                <a href="{% url 'subject_class_mapping_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
+                <a href="{% url 'academics:subject_class_mapping_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-600 text-black">Cancel</a>
                 {% endif %}
             </div>
 
@@ -107,8 +107,8 @@
                         {% endif %}
                     </td>
                     <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-                        <a href="{% url 'subject_class_mapping_edit' mapping.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-                        <form method="POST" action="{% url 'academics_delete' 'subject-class-mapping' mapping.id %}" onsubmit="return confirm('Delete this mapping?');" class="inline">
+                        <a href="{% url 'academics:subject_class_mapping_edit' mapping.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+                        <form method="POST" action="{% url 'academics:academics_delete' 'subject-class-mapping' mapping.id %}" onsubmit="return confirm('Delete this mapping?');" class="inline">
                             {% csrf_token %}
                             <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
                         </form>

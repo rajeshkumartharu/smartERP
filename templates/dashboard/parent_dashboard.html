@@ -2,62 +2,603 @@
 
 {% block title %}Parent Dashboard — SmartSchool{% endblock %}
 
+{% block breadcrumb %}Parent Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .child-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid var(--line, #e2e8f0);
+    color: #475569;
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .child-tab:hover {
+    border-color: #cbd5e1;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .child-tab.active {
+    background: #1e293b;
+    color: #ffffff;
+    border-color: #1e293b;
+  }
+  .child-tab .avatar-sm {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+  .child-tab.active .avatar-sm {
+    background: #475569;
+    color: #ffffff;
+  }
+
+  .child-profile-card {
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 12px;
+    border: 1px solid var(--line, #e2e8f0);
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+
+  .progress-stacked {
+    display: flex;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: #f1f5f9;
+    margin-bottom: 16px;
+  }
+  .progress-stacked .bar-present { background-color: #16a34a; }
+  .progress-stacked .bar-late { background-color: #d97706; }
+  .progress-stacked .bar-leave { background-color: #0284c7; }
+  .progress-stacked .bar-absent { background-color: #dc2626; }
+
+  .report-card {
+    background: #ffffff;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .report-card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #f8fafc;
+  }
+  .report-card-body {
+    padding: 20px;
+  }
+
+  .badge-present { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .badge-absent { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .badge-late { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+  .badge-leave { background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #64748b;
+  }
+  .empty-state svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   {% if messages %}
-    {% for m in messages %}
-      <div class="alert alert-{{ m.tags }} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-    {% endfor %}
+    <div class="space-y-3 mb-6">
+      {% for m in messages %}
+        <div class="p-4 rounded-xl text-sm font-medium border {% if m.tags == 'error' %}bg-red-50 border-red-200 text-red-700{% elif m.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-700{% else %}bg-amber-50 border-amber-200 text-amber-700{% endif %}">
+          {{ m }}
+        </div>
+      {% endfor %}
+    </div>
   {% endif %}
 
-  <h4 class="fw-bold mb-4">Parent Dashboard</h4>
-
-  <div class="mb-4">
-    <a href="" class="btn btn-warning btn-sm"><i class="bi bi-calendar-check me-1"></i>Child Attendance</a>
+  <!-- Page Header Greeting -->
+  <div class="page-head">
+    <div>
+      <h1>Welcome back, {{ profile.user.get_full_name|default:profile.user.username }} 👋</h1>
+      <div class="desc">Track your children's real-time academic performance and daily attendance reports.</div>
+    </div>
+    {% if profile %}
+      <div class="term-tag">
+        <span class="dot"></span>
+        <span>Parent ID: <strong>{{ profile.parent_id }}</strong></span>
+      </div>
+    {% endif %}
   </div>
 
   {% if profile %}
-  <div class="row g-4">
-    <div class="col-md-4">
-      <div class="card shadow-sm p-4">
-        <h6 class="fw-bold mb-3">My Profile</h6>
-        <table class="table table-sm">
-          <tr><th>Parent ID</th><td>{{ profile.parent_id }}</td></tr>
-          <tr><th>Relation</th><td>{{ profile.get_relation_display }}</td></tr>
-          <tr><th>Contact</th><td>{{ profile.contact_no }}</td></tr>
-          <tr><th>Occupation</th><td>{{ profile.occupation|default:"—" }}</td></tr>
-          <tr><th>Status</th><td><span class="badge bg-success">{{ profile.status }}</span></td></tr>
-        </table>
-      </div>
-    </div>
-    <div class="col-md-8">
-      <div class="card shadow-sm p-4">
-        <h6 class="fw-bold mb-3">My Children</h6>
-        {% if children %}
-        <div class="table-responsive">
-          <table class="table table-hover">
-            <thead class="table-light">
-              <tr><th>Name</th><th>Student ID</th><th>Class</th><th>Level</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {% for child in children %}
-              <tr>
-                <td>{{ child.user.get_full_name }}</td>
-                <td>{{ child.student_id }}</td>
-                <td>{{ child.class_name }} {{ child.section }}</td>
-                <td>{{ child.get_level_display }}</td>
-                <td><span class="badge bg-success">{{ child.status }}</span></td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+    {% if children %}
+      <!-- Child Selector Tabs & Status Anchor -->
+      <div class="mb-6" id="children-status">
+        <div class="flex items-center gap-2 overflow-x-auto pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-500 mr-2 flex-none">Select Child:</span>
+          {% for child in children %}
+            <a href="?child_id={{ child.id }}#children-status" class="child-tab {% if selected_child and selected_child.id == child.id %}active{% endif %}">
+              <div class="avatar-sm">
+                {{ child.user.first_name|slice:":1"|upper }}
+              </div>
+              <span>{{ child.user.get_full_name }}</span>
+              <span class="text-xs opacity-75">({{ child.class_name }} {{ child.section|default:"" }})</span>
+            </a>
+          {% endfor %}
         </div>
-        {% else %}
-          <p class="text-muted">No children linked to this account.</p>
-        {% endif %}
+      </div>
+
+      {% if selected_child %}
+        <!-- Selected Child Info Banner -->
+        <div class="child-profile-card mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-serif text-lg text-slate-700 font-bold">
+                {{ selected_child.user.first_name|slice:":1"|upper }}{{ selected_child.user.last_name|slice:":1"|upper }}
+              </div>
+              <div>
+                <h2 class="text-lg font-bold font-serif tracking-tight text-slate-900">{{ selected_child.user.get_full_name }}</h2>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                  <span>Student ID: <strong class="text-slate-800 font-mono">{{ selected_child.student_id }}</strong></span>
+                  <span>•</span>
+                  <span>Class: <strong class="text-slate-800">{{ selected_child.class_name }} {{ selected_child.section|default:"" }}</strong></span>
+                  <span>•</span>
+                  <span>Roll No: <strong class="text-slate-800 font-mono">{{ selected_child.roll_number|default:"N/A" }}</strong></span>
+                  {% if selected_child.academic_year %}
+                    <span>•</span>
+                    <span>Year: <strong class="text-slate-800">{{ selected_child.academic_year.name }}</strong></span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                ● Active Enrolled Student
+              </span>
+              {% if evaluation %}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold border {% if evaluation.status == 'excellent' %}bg-emerald-100 text-emerald-800 border-emerald-300{% elif evaluation.status == 'good' %}bg-blue-100 text-blue-800 border-blue-300{% elif evaluation.status == 'average' %}bg-amber-100 text-amber-800 border-amber-300{% else %}bg-red-100 text-red-800 border-red-300{% endif %}">
+                  Status: {{ evaluation.get_status_display }}
+                </span>
+              {% else %}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  Status: Standard
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Status & Evaluation Card -->
+        <div class="report-card mb-6">
+          <div class="report-card-header">
+            <div class="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-700"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              <div>
+                <h3 class="font-serif font-semibold text-base text-slate-800">Student Academic & Health Status</h3>
+                <p class="text-xs text-slate-500">Real-time overall performance evaluation for {{ selected_child.user.get_full_name }}.</p>
+              </div>
+            </div>
+            {% if evaluation %}
+              <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border {% if evaluation.status == 'excellent' %}bg-emerald-50 text-emerald-700 border-emerald-200{% elif evaluation.status == 'good' %}bg-blue-50 text-blue-700 border-blue-200{% elif evaluation.status == 'average' %}bg-amber-50 text-amber-700 border-amber-200{% else %}bg-red-50 text-red-700 border-red-200{% endif %}">
+                Overall Evaluation: {{ evaluation.get_status_display }}
+              </span>
+            {% endif %}
+          </div>
+          <div class="report-card-body">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Evaluation Score</div>
+                <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{% if evaluation %}{{ evaluation.performance_score|stringformat:".1f" }}{% else %}{{ attendance_data.percentage|default:"100.0" }}{% endif %}<span class="text-xs text-slate-400 font-normal">/100</span></div>
+                <div class="text-xxs text-slate-400 mt-1">Weighted Academic Score</div>
+              </div>
+
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Cumulative GPA</div>
+                <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{% if academic_metrics.overall_gpa %}{{ academic_metrics.overall_gpa|stringformat:".2f" }}{% else %}0.00{% endif %}<span class="text-xs text-slate-400 font-normal">/4.0</span></div>
+                <div class="text-xxs text-slate-400 mt-1">Published Examinations</div>
+              </div>
+
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Attendance Rate</div>
+                <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{{ attendance_data.percentage|default:"100.0" }}%</div>
+                <div class="text-xxs text-slate-400 mt-1">{{ attendance_data.present_days }}/{{ attendance_data.total_days }} Total Session Days</div>
+              </div>
+
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Risk Level</div>
+                <div class="text-2xl font-bold font-mono mt-1 {% if academic_metrics.failed_subjects_count > 0 or attendance_data.percentage < 75 %}text-red-600{% else %}text-emerald-600{% endif %}">
+                  {% if academic_metrics.failed_subjects_count > 0 or attendance_data.percentage < 75 %}High Risk{% else %}Low Risk{% endif %}
+                </div>
+                <div class="text-xxs text-slate-400 mt-1">{% if academic_metrics.failed_subjects_count > 0 %}{{ academic_metrics.failed_subjects_count }} Failed Subject(s){% else %}Good Academic Standing{% endif %}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- Metric KPI Cards Row -->
+        <div class="stat-grid mb-8">
+          <!-- Stat 1: Attendance Percentage -->
+          <div class="stat-card" style="--accent: #cbd5e1;">
+            <div class="flex items-center justify-between">
+              <div class="s-icon" style="--accent-bg: #f1f5f9; --accent-ink: #334155;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <span class="pill {% if attendance_data.percentage >= 85 %}pill-success{% elif attendance_data.percentage >= 75 %}pill-warn{% else %}pill-danger{% endif %}">
+                {% if attendance_data.percentage >= 85 %}Good{% elif attendance_data.percentage >= 75 %}Average{% else %}Low{% endif %}
+              </span>
+            </div>
+            <div class="s-value">{{ attendance_data.percentage }}%</div>
+            <div class="s-label">Attendance Rate ({{ attendance_data.present_days }}/{{ attendance_data.total_days }} Days)</div>
+          </div>
+
+          <!-- Stat 2: Cumulative GPA -->
+          <div class="stat-card" style="--accent: #cbd5e1;">
+            <div class="flex items-center justify-between">
+              <div class="s-icon" style="--accent-bg: #f1f5f9; --accent-ink: #334155;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              </div>
+              <span class="pill" style="background:#f1f5f9; color:#475569; border: 1px solid #e2e8f0;">Scale 4.0</span>
+            </div>
+            <div class="s-value">{% if academic_metrics.overall_gpa %}{{ academic_metrics.overall_gpa|stringformat:".2f" }}{% else %}0.00{% endif %}</div>
+            <div class="s-label">Overall GPA (Published Exams)</div>
+          </div>
+
+          <!-- Stat 3: Academic Average % -->
+          <div class="stat-card" style="--accent: #cbd5e1;">
+            <div class="flex items-center justify-between">
+              <div class="s-icon" style="--accent-bg: #f1f5f9; --accent-ink: #334155;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </div>
+              <span class="pill" style="background:#f1f5f9; color:#475569; border: 1px solid #e2e8f0;">{{ academic_metrics.total_exams }} Exams</span>
+            </div>
+            <div class="s-value">{% if academic_metrics.academic_average %}{{ academic_metrics.academic_average|stringformat:".1f" }}%{% else %}0.0%{% endif %}</div>
+            <div class="s-label">Academic Score Average</div>
+          </div>
+
+          <!-- Stat 4: Subject Pass/Fail Status -->
+          <div class="stat-card" style="--accent: #cbd5e1;">
+            <div class="flex items-center justify-between">
+              <div class="s-icon" style="--accent-bg: #f1f5f9; --accent-ink: #334155;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              </div>
+              <span class="pill {% if academic_metrics.failed_subjects_count > 0 %}pill-danger{% else %}pill-success{% endif %}">
+                {% if academic_metrics.failed_subjects_count > 0 %}Needs Attention{% else %}All Passed{% endif %}
+              </span>
+            </div>
+            <div class="s-value">{{ academic_metrics.failed_subjects_count }}</div>
+            <div class="s-label">Failed Subjects Count</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          <!-- LEFT 2 COLUMNS: Academic Performance Report -->
+          <div class="lg:col-span-2 space-y-6" id="academic-performance">
+            <div class="report-card">
+              <div class="report-card-header">
+                <div>
+                  <h3 class="font-serif font-semibold text-lg text-slate-800">Academic Performance & Result Card</h3>
+                  <p class="text-xs text-slate-500">Official terminal exam results and published marks breakdown.</p>
+                </div>
+                {% if available_exams %}
+                  <form method="GET" action="" class="flex items-center gap-2">
+                    <input type="hidden" name="child_id" value="{{ selected_child.id }}">
+                    <select name="exam_id" onchange="this.form.submit()" class="text-xs rounded-lg border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500 py-1.5 px-2 bg-white">
+                      <option value="">All Published Exams</option>
+                      {% for ex in available_exams %}
+                        <option value="{{ ex.id }}" {% if selected_exam and selected_exam.id == ex.id %}selected{% endif %}>
+                          {{ ex.name }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                {% endif %}
+              </div>
+              <div class="report-card-body">
+                {% if exam_reports %}
+                  <div class="space-y-6">
+                    {% for report in exam_reports %}
+                      <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                        <div class="bg-slate-50 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                              <span>{{ report.exam.name }}</span>
+                              {% if report.exam.academic_year %}
+                                <span class="text-xs font-normal text-slate-500">({{ report.exam.academic_year.name }})</span>
+                              {% endif %}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">
+                              Subject Count: {{ report.subject_count }} • Average Percentage: <strong>{{ report.avg_percentage }}%</strong>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-3">
+                            <div class="text-right">
+                              <div class="text-xs text-slate-500">Term GPA</div>
+                              <div class="font-mono font-bold text-sm text-slate-800">{{ report.avg_gpa }}</div>
+                            </div>
+                            <span class="pill {% if report.status == 'PASS' %}pill-success{% else %}pill-danger{% endif %} text-xs uppercase px-3 py-1">
+                              {{ report.status }}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div class="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Subject</th>
+                                <th>Theory</th>
+                                <th>Practical</th>
+                                <th>Obtained</th>
+                                <th>Pct %</th>
+                                <th>Grade</th>
+                                <th>GPA</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {% for mark in report.marks %}
+                                <tr>
+                                  <td class="font-medium text-slate-900">
+                                    {{ mark.subject.name }}
+                                    <span class="block text-xs text-slate-400 font-mono">{{ mark.subject.code }}</span>
+                                  </td>
+                                  <td class="font-mono text-slate-600">
+                                    {% if mark.subject.has_practical %}
+                                      {{ mark.theory_marks|default:"0.00" }}
+                                    {% else %}
+                                      {{ mark.total_marks|default:"0.00" }}
+                                    {% endif %}
+                                  </td>
+                                  <td class="font-mono text-slate-600">
+                                    {% if mark.subject.has_practical %}
+                                      {{ mark.practical_marks|default:"0.00" }}
+                                    {% else %}
+                                      —
+                                    {% endif %}
+                                  </td>
+                                  <td class="font-mono font-semibold text-slate-900">
+                                    {{ mark.total_marks|default:"0.00" }} / {{ mark.subject.full_marks|default:"100" }}
+                                  </td>
+                                  <td class="font-mono text-slate-700">
+                                    {{ mark.percentage }}%
+                                  </td>
+                                  <td>
+                                    <span class="font-semibold text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                                      {{ mark.grade|default:"—" }}
+                                    </span>
+                                  </td>
+                                  <td class="font-mono font-semibold text-slate-800">
+                                    {{ mark.gpa|default:"0.00" }}
+                                  </td>
+                                  <td>
+                                    {% if mark.percentage >= 35 and mark.grade != 'F' %}
+                                      <span class="pill pill-success text-xs">Pass</span>
+                                    {% else %}
+                                      <span class="pill pill-danger text-xs">Fail</span>
+                                    {% endif %}
+                                  </td>
+                                </tr>
+                              {% endfor %}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                    <h4 class="font-medium text-slate-700 mb-1">No Published Results Found</h4>
+                    <p class="text-xs">Examination marks for this student are either undergoing evaluation or have not been published by the administration yet.</p>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT 1 COLUMN: Attendance Breakdown & Recent Logs -->
+          <div class="space-y-6" id="attendance-report">
+            <div class="report-card">
+              <div class="report-card-header">
+                <div>
+                  <h3 class="font-serif font-semibold text-base text-slate-800">Attendance Breakdown</h3>
+                  <p class="text-xs text-slate-500">Overall attendance distribution & stats.</p>
+                </div>
+              </div>
+              <div class="report-card-body">
+                {% if attendance_data and attendance_data.total_days > 0 %}
+                  <!-- Stacked Progress Bar -->
+                  <div class="progress-stacked" title="Present: {{ attendance_data.present_pct }}% | Late: {{ attendance_data.late_pct }}% | Leave: {{ attendance_data.leave_pct }}% | Absent: {{ attendance_data.absent_pct }}%">
+                    <div class="bar-present" style="width: {{ attendance_data.present_pct }}%"></div>
+                    <div class="bar-late" style="width: {{ attendance_data.late_pct }}%"></div>
+                    <div class="bar-leave" style="width: {{ attendance_data.leave_pct }}%"></div>
+                    <div class="bar-absent" style="width: {{ attendance_data.absent_pct }}%"></div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div class="text-xs text-slate-500 font-medium uppercase tracking-wider">Present</div>
+                      <div class="text-lg font-bold font-mono text-slate-900 mt-0.5">{{ attendance_data.present_days }} Days</div>
+                      <div class="text-xs text-slate-500 font-mono">{{ attendance_data.present_pct }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div class="text-xs text-slate-500 font-medium uppercase tracking-wider">Absent</div>
+                      <div class="text-lg font-bold font-mono text-slate-900 mt-0.5">{{ attendance_data.absent_days }} Days</div>
+                      <div class="text-xs text-slate-500 font-mono">{{ attendance_data.absent_pct }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div class="text-xs text-slate-500 font-medium uppercase tracking-wider">Late</div>
+                      <div class="text-lg font-bold font-mono text-slate-900 mt-0.5">{{ attendance_data.late_days }} Days</div>
+                      <div class="text-xs text-slate-500 font-mono">{{ attendance_data.late_pct }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div class="text-xs text-slate-500 font-medium uppercase tracking-wider">Leave</div>
+                      <div class="text-lg font-bold font-mono text-slate-900 mt-0.5">{{ attendance_data.leave_days }} Days</div>
+                      <div class="text-xs text-slate-500 font-mono">{{ attendance_data.leave_pct }}%</div>
+                    </div>
+                  </div>
+                {% else %}
+                  <div class="p-4 rounded-lg bg-slate-50 text-center text-xs text-slate-500">
+                    No attendance statistics recorded yet.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Recent Attendance Logs Table -->
+            <div class="report-card">
+              <div class="report-card-header">
+                <h3 class="font-serif font-semibold text-base text-slate-800">Recent Attendance Logs</h3>
+                <span class="text-xs text-slate-400 font-medium">Last 10 Records</span>
+              </div>
+              <div class="report-card-body p-0">
+                {% if attendance_records %}
+                  <div class="divide-y divide-slate-100">
+                    {% for rec in attendance_records %}
+                      <div class="p-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 transition-colors">
+                        <div>
+                          <div class="font-semibold text-slate-800">
+                            {{ rec.attendance_session.date|date:"D, M d, Y" }}
+                          </div>
+                          <div class="text-slate-400 text-xxs mt-0.5">
+                            Class {{ rec.attendance_session.school_class.name }} {{ rec.attendance_session.section.name|default:"" }}
+                            {% if rec.attendance_session.marked_by %}
+                              • By {{ rec.attendance_session.marked_by.user.get_full_name|default:rec.attendance_session.marked_by.user.username }}
+                            {% endif %}
+                          </div>
+                        </div>
+                        <div>
+                          {% if rec.status == 'present' %}
+                            <span class="badge-present pill text-xs">Present</span>
+                          {% elif rec.status == 'absent' %}
+                            <span class="badge-absent pill text-xs">Absent</span>
+                          {% elif rec.status == 'late' %}
+                            <span class="badge-late pill text-xs">Late</span>
+                          {% elif rec.status == 'leave' %}
+                            <span class="badge-leave pill text-xs">Leave</span>
+                          {% else %}
+                            <span class="pill bg-slate-100 text-slate-700 text-xs">{{ rec.status|title }}</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="empty-state py-8">
+                    <p class="text-xs text-slate-500">No attendance logs found for this student.</p>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notices Section -->
+        <div class="mb-8" id="notices">
+          <div class="report-card">
+            <div class="report-card-header">
+              <div>
+                <h3 class="font-serif font-semibold text-base text-slate-800">School Notices & Announcements</h3>
+                <p class="text-xs text-slate-500">Official circulars, events & institutional notices.</p>
+              </div>
+            </div>
+            <div class="report-card-body p-0">
+              {% if announcements %}
+                <div class="divide-y divide-slate-100">
+                  {% for a in announcements %}
+                    <div class="p-4 hover:bg-slate-50 transition-colors">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <h4 class="font-semibold text-xs text-slate-900 flex items-center gap-1.5">
+                          {% if a.is_pinned %}<span class="pin-tag">📌 Pinned</span>{% endif %}
+                          {{ a.title }}
+                        </h4>
+                        <span class="text-xxs text-slate-400 font-mono">{{ a.created_at|date:"M d, Y" }}</span>
+                      </div>
+                      <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-1">{{ a.content }}</p>
+                      <div class="text-xxs text-slate-400">Target: <span class="capitalize font-medium text-slate-700">{{ a.get_target_audience_display }}</span></div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="empty-state py-8">
+                  <p class="text-xs text-slate-500">No active notices published at this time.</p>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+
+      {% else %}
+        <div class="alert alert-warning">No active child selected.</div>
+      {% endif %}
+
+    {% else %}
+      <div class="panel text-center py-12">
+        <svg class="mx-auto h-12 w-12 text-slate-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <h3 class="text-base font-semibold text-slate-800">No Children Linked</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">There are no student accounts currently linked to your parent profile. Please contact the school administrator to map your children.</p>
+      </div>
+    {% endif %}
+
+    <!-- Parent Profile Detail Drawer / Card -->
+    <div class="panel mt-8" id="profile-overview">
+      <div class="panel-head">
+        <h3 class="font-serif font-semibold text-base text-slate-800">Parent Profile Overview</h3>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-slate-400 uppercase tracking-wider text-xxs font-semibold">Parent ID</div>
+          <div class="font-bold text-slate-800 text-sm mt-1 font-mono">{{ profile.parent_id }}</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-slate-400 uppercase tracking-wider text-xxs font-semibold">Relation</div>
+          <div class="font-bold text-slate-800 text-sm mt-1">{{ profile.get_relation_display }}</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-slate-400 uppercase tracking-wider text-xxs font-semibold">Contact Phone</div>
+          <div class="font-bold text-slate-800 text-sm mt-1 font-mono">{{ profile.contact_no|default:"—" }}</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+          <div class="text-slate-400 uppercase tracking-wider text-xxs font-semibold">Occupation</div>
+          <div class="font-bold text-slate-800 text-sm mt-1">{{ profile.occupation|default:"—" }}</div>
+        </div>
       </div>
     </div>
-  </div>
+
   {% else %}
-  <div class="alert alert-warning">Profile not found. Please contact the administrator.</div>
+    <div class="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-medium text-sm">
+      Parent profile not found. Please contact the system administrator.
+    </div>
   {% endif %}
 {% endblock %}

@@ -9,6 +9,9 @@ from .models import (
 
 # Adjust import path to your project
 from apps.students.models import Student
+from django.core.mail import send_mail
+from django.conf import settings
+
 
 
 def get_active_class_teacher_assignment(teacher):
@@ -74,9 +77,6 @@ def parse_attendance_data_from_post(request_post, students):
 
     return attendance_data
 
-
-from django.core.mail import send_mail
-from django.conf import settings
 
 
 def notify_parent_for_absent_student(student, attendance_record):

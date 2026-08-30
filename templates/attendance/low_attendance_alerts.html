@@ -1,0 +1,216 @@
+{% extends "base/admin_base.html" %}
+{% load static %}
+
+{% block title %}Low Attendance Risk Alerts — SmartSchool{% endblock %}
+
+{% block content %}
+<div class="page-head flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Low Attendance Risk Alerts</h1>
+    <p class="text-sm text-slate-500 mt-1">Identify students falling below the target attendance threshold ({{ threshold }}%) for early intervention.</p>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="{% url 'at_risk_students' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg transition-all shadow-sm">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      AI Risk Performance Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+    <div>
+      <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total At-Risk</div>
+      <div class="text-2xl font-bold text-slate-900 mt-1">{{ total_at_risk }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">&lt; {{ threshold }}% attendance rate</div>
+    </div>
+    <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+    <div>
+      <div class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Critical Risk</div>
+      <div class="text-2xl font-bold text-rose-700 mt-1">{{ critical_count }}</div>
+      <div class="text-[11px] text-rose-600 mt-0.5">&lt; 65% attendance rate</div>
+    </div>
+    <div class="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs">
+      🚨
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+    <div>
+      <div class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Moderate Warning</div>
+      <div class="text-2xl font-bold text-amber-700 mt-1">{{ warning_count }}</div>
+      <div class="text-[11px] text-amber-600 mt-0.5">65% – {{ threshold }}% attendance</div>
+    </div>
+    <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs">
+      ⚠️
+    </div>
+  </div>
+
+  <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+    <div>
+      <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Target Threshold</div>
+      <div class="text-2xl font-bold text-slate-900 mt-1">{{ threshold }}%</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Minimum attendance standard</div>
+    </div>
+    <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6">
+  <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <!-- Risk Threshold -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Risk Threshold</label>
+      <select name="threshold" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="85" {% if threshold == 85.0 %}selected{% endif %}>&lt; 85% Attendance</option>
+        <option value="75" {% if threshold == 75.0 %}selected{% endif %}>&lt; 75% Attendance (Standard)</option>
+        <option value="65" {% if threshold == 65.0 %}selected{% endif %}>&lt; 65% Attendance (Critical Only)</option>
+        <option value="50" {% if threshold == 50.0 %}selected{% endif %}>&lt; 50% Severe Deficit</option>
+      </select>
+    </div>
+
+    <!-- Class -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Class</label>
+      <select name="school_class" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id|stringformat:"s" %}selected{% endif %}>Class {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Section -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Section</label>
+      <select name="section" class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+        <option value="">All Sections</option>
+        {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section_id == sec.id|stringformat:"s" %}selected{% endif %}>Section {{ sec.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Search Query -->
+    <div>
+      <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Student Search</label>
+      <input type="text" name="q" value="{{ search_query }}" placeholder="Name / Roll No..." class="w-full py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-end gap-2">
+      <button type="submit" class="flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm">
+        Filter
+      </button>
+      {% if selected_class_id or selected_section_id or search_query or threshold != 75.0 %}
+        <a href="{% url 'low_attendance_alerts' %}" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-lg transition-colors">
+          Reset
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- At-Risk Students Table -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <h3 class="font-bold text-sm text-slate-800">Students Flagged for Low Attendance</h3>
+    <span class="text-xs text-slate-500 font-medium">Showing {{ at_risk_students|length }} flagged students</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <th class="py-3 px-4">Roll No</th>
+          <th class="py-3 px-4">Student Name</th>
+          <th class="py-3 px-4">Class & Section</th>
+          <th class="py-3 px-4">Attendance Stats</th>
+          <th class="py-3 px-4">Attendance Rate</th>
+          <th class="py-3 px-4">Risk Level</th>
+          <th class="py-3 px-4">Parent Contact</th>
+          <th class="py-3 px-4 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 text-xs">
+        {% for item in at_risk_students %}
+          <tr class="hover:bg-slate-50/60 transition-colors">
+            <td class="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
+              #{{ item.student.roll_no|default:item.student.student_id }}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-[10px]">
+                  {{ item.student.user.first_name|slice:":1"|upper }}{{ item.student.user.last_name|slice:":1"|upper }}
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900">{{ item.student.user.get_full_name }}</div>
+                  <div class="text-[10px] text-slate-400">ID: {{ item.student.student_id }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">
+              Class {{ item.student.school_class.name }} — {{ item.student.section.name }}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-bold text-emerald-700">{{ item.present }}</span>
+              <span class="text-slate-400">/</span>
+              <span class="font-bold text-slate-800">{{ item.total }}</span> sessions
+              <div class="text-[10px] text-rose-600 font-medium">({{ item.absent }} absent, {{ item.leave }} leave)</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-[130px]">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full {% if item.risk_level == 'critical' %}bg-rose-500{% else %}bg-amber-500{% endif %} rounded-full" style="width: {{ item.pct }}%;"></div>
+                </div>
+                <span class="font-bold {% if item.risk_level == 'critical' %}text-rose-700{% else %}text-amber-700{% endif %} text-[11px]">{{ item.pct }}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              {% if item.risk_level == 'critical' %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                  🚨 CRITICAL (&lt;65%)
+                </span>
+              {% else %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                  ⚠️ WARNING (&lt;{{ threshold }}%)
+                </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">
+              {% if item.parent %}
+                <div class="font-semibold text-xs text-slate-800">{{ item.parent.user.get_full_name }}</div>
+                <div class="text-[10px] text-slate-500">{{ item.parent.user.email|default:item.parent.contact_no|default:"No Contact" }}</div>
+              {% else %}
+                <span class="text-slate-400 text-[11px]">Unassigned</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+              <a href="{% url 'student_detail' item.student.pk %}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] rounded transition-colors">
+                View Profile
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="py-12 text-center text-slate-400">
+              <svg class="w-10 h-10 mx-auto mb-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <div class="font-medium text-slate-700 text-sm">No low attendance risk alerts</div>
+              <p class="text-xs text-slate-400 mt-1">All active students currently satisfy the minimum {{ threshold }}% attendance requirement.</p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

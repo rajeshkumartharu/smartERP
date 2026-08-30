@@ -1,0 +1,432 @@
+{% extends base_template|default:'base/student_base.html' %}
+{% load static %}
+
+{% block title %}{% if is_parent %}Academic Results — {{ student.user.get_full_name }}{% else %}My Academic Results — SmartSchool{% endif %}{% endblock %}
+{% block breadcrumb %}{% if is_parent %}Child Results{% else %}My Results{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .results-page {
+        padding: 10px 0 30px;
+    }
+
+    .results-header {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .results-header h1 {
+        font-size: 24px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .results-header p {
+        color: var(--muted, #6b7280);
+        margin: 0;
+        font-size: 13.5px;
+    }
+
+    /* Overall Summary Grid */
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .summary-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .summary-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .summary-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .summary-val {
+        font-size: 24px;
+        font-weight: 750;
+        font-family: 'IBM Plex Mono', monospace;
+        color: var(--ink, #1b2a4a);
+        line-height: 1.1;
+    }
+
+    .summary-lbl {
+        font-size: 12px;
+        color: var(--muted, #6b7280);
+        margin-top: 4px;
+    }
+
+    /* Filter Bar */
+    .filter-panel {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 600;
+        border: 1px solid var(--line, #e4dcc7);
+        background: var(--card, #ffffff);
+        color: var(--slate, #475569);
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+        background: var(--paper, #f6f2e7);
+        color: var(--ink, #1b2a4a);
+    }
+
+    .filter-btn.active {
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        border-color: var(--ink, #1b2a4a);
+    }
+
+    /* Report Card Panel */
+    .report-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        margin-bottom: 24px;
+        overflow: hidden;
+    }
+
+    .report-head {
+        background: var(--paper, #f6f2e7);
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .report-title h2 {
+        font-size: 18px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .report-title p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted, #6b7280);
+    }
+
+    .report-summary-badges {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 650;
+    }
+
+    .pill-pass { background: #e7f1ea; color: #3f7d58; }
+    .pill-fail { background: #f8e9e2; color: #c1502e; }
+
+    .result-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .result-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .result-table th,
+    .result-table td {
+        padding: 12px 18px;
+        text-align: left;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        font-size: 13.5px;
+    }
+
+    .result-table th {
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted, #6b7280);
+        background: #faf8f3;
+        font-weight: 700;
+    }
+
+    .result-table tfoot td {
+        background: #faf8f3;
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+        border-bottom: none;
+    }
+
+    .grade-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .btn-print {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .btn-print:hover {
+        opacity: 0.9;
+    }
+
+    @media print {
+        body { background: #ffffff !important; color: #000000 !important; }
+        .sidebar, .topbar, .filter-panel, .btn-print, .breadcrumb-bar { display: none !important; }
+        .main { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+        .report-card { border: 1px solid #000000 !important; page-break-inside: avoid; }
+    }
+
+    @media (max-width: 1024px) {
+        .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+        .summary-grid { grid-template-columns: 1fr; }
+        .report-head { flex-direction: column; align-items: flex-start; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="results-page">
+
+    {% if is_parent and children %}
+    <div style="margin-bottom: 20px; background: #ffffff; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--line, #e4dcc7);">
+        <div style="display: flex; align-items: center; gap: 10px; overflow-x: auto;">
+            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; flex-shrink: 0;">Select Child:</span>
+            {% for child in children %}
+                <a href="?child_id={{ child.id }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid #e4dcc7; {% if student and student.id == child.id %}background: #1b2a4a; color: #ffffff; border-color: #1b2a4a;{% else %}background: #faf8f3; color: #334155;{% endif %}">
+                    <span>{{ child.user.get_full_name|default:child.user.username }}</span>
+                    <span style="font-size: 11px; opacity: 0.8;">({{ child.school_class.name|default:"" }})</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Page Header -->
+    <div class="results-header">
+        <div>
+            <h1>{% if is_parent %}Academic Results — {{ student.user.get_full_name }}{% else %}My Academic Results{% endif %}</h1>
+            <p>
+                Student: <strong style="color: var(--ink);">{{ student.user.get_full_name|default:student.user.username }}</strong>
+                (ID: {{ student.student_id|default:"—" }}) &nbsp;|&nbsp;
+                Class {{ student.school_class.name|default:"—" }}{% if student.section %} - {{ student.section.name }}{% endif %}
+            </p>
+        </div>
+        <button onclick="window.print()" class="btn-print">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print Report Card
+        </button>
+    </div>
+
+    <!-- Overall Summary KPIs -->
+    <div class="summary-grid">
+        <!-- GPA -->
+        <div class="summary-card">
+            <div class="summary-icon" style="background: #eaf2f8; color: #2b6cb0;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <div>
+                <div class="summary-val">{% if overall_metrics %}{{ overall_metrics.overall_gpa|default:"0.00" }}{% else %}—{% endif %}</div>
+                <div class="summary-lbl">Overall Cumulative GPA</div>
+            </div>
+        </div>
+
+        <!-- Average Percentage -->
+        <div class="summary-card">
+            <div class="summary-icon" style="background: #e7f1ea; color: #3f7d58;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+                <div class="summary-val">{% if overall_metrics %}{{ overall_metrics.academic_average|default:"0.0" }}%{% else %}—{% endif %}</div>
+                <div class="summary-lbl">Average Marks Score</div>
+            </div>
+        </div>
+
+        <!-- Total Exams -->
+        <div class="summary-card">
+            <div class="summary-icon" style="background: #f6ecc9; color: #8a6b12;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+                <div class="summary-val">{% if overall_metrics %}{{ overall_metrics.total_exams|default:"0" }}{% else %}0{% endif %}</div>
+                <div class="summary-lbl">Exams Evaluated</div>
+            </div>
+        </div>
+
+        <!-- Failed Subjects -->
+        <div class="summary-card">
+            <div class="summary-icon" style="background: #f8e9e2; color: #c1502e;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div>
+                <div class="summary-val" style="color: {% if overall_metrics and overall_metrics.failed_subjects_count > 0 %}#c1502e{% else %}#3f7d58{% endif %};">
+                    {% if overall_metrics %}{{ overall_metrics.failed_subjects_count|default:"0" }}{% else %}0{% endif %}
+                </div>
+                <div class="summary-lbl">Failed Subjects</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Filter -->
+    <div class="filter-panel">
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--ink);">Filter Examination:</div>
+        <div class="filter-btn-group">
+            <a href="{% url 'student_results' %}" class="filter-btn {% if not selected_exam %}active{% endif %}">All Exams</a>
+            {% for ex in exams_list %}
+                <a href="{% url 'student_results' %}?exam_id={{ ex.id }}" class="filter-btn {% if selected_exam and selected_exam.id == ex.id %}active{% endif %}">
+                    {{ ex.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Report Cards List -->
+    {% for r in reports %}
+    <div class="report-card">
+        <div class="report-head">
+            <div class="report-title">
+                <h2>{{ r.exam.name }}</h2>
+                <p>Academic Year: {{ student.academic_year }} &nbsp;|&nbsp; Term: {{ r.exam.term|default:r.exam.get_exam_type_display }}</p>
+            </div>
+            <div class="report-summary-badges">
+                <span class="stat-pill {% if r.status == 'PASS' %}pill-pass{% else %}pill-fail{% endif %}">
+                    Result Status: {{ r.status }}
+                </span>
+                <span class="stat-pill pill-pass" style="background: #eaf2f8; color: #2b6cb0;">
+                    Average: {{ r.avg_percentage }}% (GPA {{ r.avg_gpa }})
+                </span>
+            </div>
+        </div>
+
+        <div class="result-table-wrapper">
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Subject Name</th>
+                        <th>Theory Marks</th>
+                        <th>Practical Marks</th>
+                        <th>Total Marks</th>
+                        <th>Percentage</th>
+                        <th>Grade</th>
+                        <th>Grade Point (GPA)</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in r.marks %}
+                    <tr>
+                        <td style="color: var(--muted); font-size: 12px;">{{ forloop.counter }}</td>
+                        <td style="font-weight: 650; color: var(--ink);">{{ m.subject.name }}</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace;">{{ m.theory_marks|default:"—" }}</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace;">{{ m.practical_marks|default:"—" }}</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: var(--ink);">{{ m.total_marks }}</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 600;">{{ m.percentage }}%</td>
+                        <td>
+                            {% if m.grade %}
+                                <span class="grade-badge">{{ m.grade }}</span>
+                            {% else %}
+                                <span style="color: var(--muted);">—</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 600;">{{ m.gpa|default:"0.00" }}</td>
+                        <td style="font-size: 12px; color: var(--muted);">{{ m.remarks|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" style="text-align: right;">Total Marks & Average Performance:</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-size: 15px;">{{ r.total_obtained }} / {{ r.total_max }}</td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-size: 14px;">{{ r.avg_percentage }}%</td>
+                        <td colspan="3" style="text-align: right;">
+                            <span class="stat-pill {% if r.status == 'PASS' %}pill-pass{% else %}pill-fail{% endif %}">
+                                FINAL RESULT: {{ r.status }}
+                            </span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% empty %}
+    <div class="report-card" style="padding: 50px 20px; text-align: center;">
+        <h3 style="margin-bottom: 8px; color: var(--ink);">No Published Results Found</h3>
+        <p style="font-size: 13.5px; color: var(--muted); margin: 0;">
+            No published examination marks or report cards are available for your account yet. Please check back later.
+        </p>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

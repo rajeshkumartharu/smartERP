@@ -1,0 +1,298 @@
+{% extends 'base/student_base.html' %}
+{% load static %}
+
+{% block title %}My Enrolled Subjects — SmartSchool{% endblock %}
+{% block breadcrumb %}My Subjects{% endblock %}
+
+{% block extra_css %}
+<style>
+    .subjects-page {
+        padding: 10px 0 30px;
+    }
+
+    .subj-header {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .subj-header h1 {
+        font-size: 24px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .subj-header p {
+        color: var(--muted, #6b7280);
+        margin: 0;
+        font-size: 13.5px;
+    }
+
+    /* Subject Grid */
+    .subj-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .subj-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .subj-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(27, 42, 74, 0.05);
+    }
+
+    .subj-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+
+    .code-badge {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+        font-weight: 700;
+        background: #e7eaf2;
+        color: var(--ink, #1b2a4a);
+        padding: 3px 8px;
+        border-radius: 6px;
+    }
+
+    .type-badge {
+        font-size: 11.5px;
+        font-weight: 650;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+
+    .type-compulsory {
+        background: #e7f1ea;
+        color: #3f7d58;
+    }
+
+    .type-elective {
+        background: #fbf1dc;
+        color: #b98a1c;
+    }
+
+    .subj-name {
+        font-size: 19px;
+        font-weight: 750;
+        color: var(--ink, #1b2a4a);
+        margin: 0 0 16px 0;
+        line-height: 1.25;
+    }
+
+    /* Teacher section */
+    .teacher-box {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--paper, #f6f2e7);
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line, #e4dcc7);
+        margin-bottom: 16px;
+    }
+
+    .teacher-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    .teacher-info h4 {
+        font-size: 13px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .teacher-info p {
+        font-size: 11.5px;
+        color: var(--muted, #6b7280);
+        margin: 0;
+    }
+
+    /* Marks details */
+    .marks-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 14px;
+    }
+
+    .marks-table td {
+        padding: 6px 0;
+        font-size: 12.5px;
+        border-bottom: 1px dashed var(--line, #e4dcc7);
+    }
+
+    .marks-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .marks-lbl {
+        color: var(--muted, #6b7280);
+    }
+
+    .marks-val {
+        text-align: right;
+        font-weight: 700;
+        font-family: 'IBM Plex Mono', monospace;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .subj-card-ftr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--line, #e4dcc7);
+        font-size: 12px;
+        color: var(--muted, #6b7280);
+    }
+
+    .period-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 600;
+        color: var(--ink, #1b2a4a);
+    }
+
+    @media (max-width: 1024px) {
+        .subj-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .subj-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="subjects-page">
+
+    <!-- Header -->
+    <div class="subj-header">
+        <div>
+            <h1>My Enrolled Subjects</h1>
+            <p>
+                Class: <strong style="color: var(--ink);">{{ student.school_class.name|default:"—" }}{% if student.section %} - {{ student.section.name }}{% endif %}</strong>
+                &nbsp;|&nbsp; Level: <strong style="color: var(--ink);">{{ student.level.name|default:"—" }}</strong>
+            </p>
+        </div>
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--card); padding: 8px 16px; border: 1px solid var(--line); border-radius: 20px;">
+            Total Subjects: {{ total_subjects }}
+        </div>
+    </div>
+
+    <!-- Subject Grid -->
+    <div class="subj-grid">
+        {% for item in subject_cards %}
+        <div class="subj-card">
+            <div>
+                <!-- Top badging -->
+                <div class="subj-card-top">
+                    <span class="code-badge">{{ item.subject.code|default:"SUBJ" }}</span>
+                    {% if item.is_compulsory %}
+                        <span class="type-badge type-compulsory">Compulsory</span>
+                    {% else %}
+                        <span class="type-badge type-elective">Elective</span>
+                    {% endif %}
+                </div>
+
+                <!-- Subject Title -->
+                <h3 class="subj-name">{{ item.subject.name }}</h3>
+
+                <!-- Assigned Teacher -->
+                <div class="teacher-box">
+                    <div class="teacher-avatar">
+                        {% if item.teacher and item.teacher.user %}
+                            {{ item.teacher.user.first_name|slice:":1"|upper|default:"T" }}
+                        {% else %}
+                            T
+                        {% endif %}
+                    </div>
+                    <div class="teacher-info">
+                        <h4>
+                            {% if item.teacher and item.teacher.user %}
+                                {{ item.teacher.user.get_full_name|default:item.teacher.user.username }}
+                            {% else %}
+                                Teacher Unassigned
+                            {% endif %}
+                        </h4>
+                        <p>Subject Instructor</p>
+                    </div>
+                </div>
+
+                <!-- Marks Breakdown -->
+                <table class="marks-table">
+                    <tr>
+                        <td class="marks-lbl">Full Marks / Pass Marks</td>
+                        <td class="marks-val">{{ item.subject.full_marks }} / {{ item.subject.pass_marks }}</td>
+                    </tr>
+                    <tr>
+                        <td class="marks-lbl">Theory Marks</td>
+                        <td class="marks-val">{{ item.subject.theory_full_marks }}</td>
+                    </tr>
+                    <tr>
+                        <td class="marks-lbl">Practical Marks</td>
+                        <td class="marks-val">
+                            {% if item.subject.has_practical %}
+                                {{ item.subject.practical_full_marks }}
+                            {% else %}
+                                <span style="font-weight: normal; color: var(--muted);">N/A</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="subj-card-ftr">
+                <span class="period-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    {{ item.weekly_periods }} period{{ item.weekly_periods|pluralize }}/week
+                </span>
+                <span style="font-weight: 600; color: #3f7d58;">● Active</span>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 50px 20px; text-align: center;">
+            <h3 style="margin-bottom: 8px; color: var(--ink);">No Enrolled Subjects Found</h3>
+            <p style="font-size: 13.5px; color: var(--muted); margin: 0;">
+                No subjects are currently mapped to your class. Please contact your school administrator.
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

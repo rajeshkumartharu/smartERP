@@ -63,7 +63,7 @@
                     {% if editing_shift %}Update shift{% else %}Add shift{% endif %}
                 </button>
                 {% if editing_shift %}
-                    <a href="{% url 'shift_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-200 text-black">Cancel</a>
+                    <a href="{% url 'academics:shift_list' %}" class="py-2.5 px-4 text-xs font-medium bg-blue-200 hover:bg-blue-200 text-black">Cancel</a>
                 {% endif %}
             </div>
         </form>
@@ -102,8 +102,8 @@
                     <td class="px-4 py-3 text-slate-600">{{ shift.end_time|time:"H:i"|default:"—" }}</td>
                     <td class="px-4 py-3 text-center">
                         <div class="flex items-center justify-center gap-3">
-                            <a href="{% url 'shift_edit' shift.id %}" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</a>
-                            <form method="POST" action="{% url 'academics_delete' 'shift' shift.id %}"
+                            <a href="{% url 'academics:shift_edit' shift.id %}" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                            <form method="POST" action="{% url 'academics:academics_delete' 'shift' shift.id %}"
                                   onsubmit="return confirm('Delete {{ shift.name }}?');" class="inline">
                                 {% csrf_token %}
                                 <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>

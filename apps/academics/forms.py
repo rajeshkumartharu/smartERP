@@ -151,13 +151,16 @@ class ShiftForm(TailwindFormMixin, forms.ModelForm):
 class SubjectForm(TailwindFormMixin, forms.ModelForm):
     class Meta:
         model = Subject
-        fields = ['name', 'code', 'level', 'full_marks', 'pass_marks', 'is_elective', 'status']
+        fields = ['name', 'code', 'level', 'full_marks', 'pass_marks', 'has_practical', 'theory_full_marks', 'practical_full_marks', 'is_elective', 'status']
         labels = {
             'name': 'Subject Name',
             'code': 'Subject Code',
             'level': 'Academic Level',
             'full_marks': 'Full Marks',
             'pass_marks': 'Pass Marks',
+            'has_practical': 'Has Practical Component',
+            'theory_full_marks': 'Theory Max Marks',
+            'practical_full_marks': 'Practical Max Marks',
             'is_elective': 'Is Elective Subject',
             'status': 'Status',
         }
@@ -171,6 +174,8 @@ class SubjectForm(TailwindFormMixin, forms.ModelForm):
             'code': forms.TextInput(attrs={'placeholder': 'e.g. MATH101'}),
             'full_marks': forms.NumberInput(attrs={'placeholder': '100', 'min': 1}),
             'pass_marks': forms.NumberInput(attrs={'placeholder': '40', 'min': 1}),
+            'theory_full_marks': forms.NumberInput(attrs={'placeholder': '80', 'min': 0}),
+            'practical_full_marks': forms.NumberInput(attrs={'placeholder': '20', 'min': 0}),
         }
 
 

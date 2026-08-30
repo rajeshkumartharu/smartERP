@@ -35,7 +35,7 @@
       {% if editing_timetable %}Edit Timetable Slot{% else %}Add Timetable Slot{% endif %}
     </h2>
 
-    <form method="POST" action="{% if editing_timetable %}{% url 'class_timetable_edit' editing_timetable.id %}{% else %}{% url 'class_timetable' %}{% endif %}" class="space-y-4" novalidate>
+    <form method="POST" action="{% if editing_timetable %}{% url 'class_timetable_edit' editing_timetable.id %}{% else %}{% url 'academics:class_timetable' %}{% endif %}" class="space-y-4" novalidate>
       {% csrf_token %}
 
       {% if form.non_field_errors %}
@@ -121,11 +121,11 @@
       </div>
 
       <div class="flex items-center gap-3 pt-2">
-        <button type="submit" class="py-2.5 px-6 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+        <button type="submit" class="py-2.5 px-6 bg-blue-200 hover:bg-blue-700 text-black text-xs font-semibold rounded-lg shadow-sm transition-colors">
           {% if editing_timetable %}Update Slot{% else %}Add Timetable Slot{% endif %}
         </button>
         {% if editing_timetable %}
-        <a href="{% url 'class_timetable' %}" class="py-2.5 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">Cancel</a>
+        <a href="{% url 'academics:class_timetable' %}" class="py-2.5 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">Cancel</a>
         {% endif %}
       </div>
     </form>
@@ -172,7 +172,7 @@
       </select>
 
       {% if selected_year or selected_class or selected_section or selected_day %}
-        <a href="{% url 'class_timetable' %}" class="text-xs text-rose-600 hover:underline font-semibold px-2">Reset Filters</a>
+        <a href="{% url 'academics:class_timetable' %}" class="text-xs text-rose-600 hover:underline font-semibold px-2">Reset Filters</a>
       {% endif %}
     </form>
   </div>
@@ -226,8 +226,8 @@
                   <div class="text-[10px] text-slate-400">Rm: {{ slot.room_number }}</div>
                 {% endif %}
                 <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 text-[10px]">
-                  <a href="{% url 'class_timetable_edit' slot.id %}" class="text-brand-600 font-semibold">Edit</a>
-                  <form method="POST" action="{% url 'academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete slot?');" class="inline">
+                  <a href="{% url 'academics:class_timetable_edit' slot.id %}" class="text-brand-600 font-semibold">Edit</a>
+                  <form method="POST" action="{% url 'academics:academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete slot?');" class="inline">
                     {% csrf_token %}
                     <button type="submit" class="text-red-500">Delete</button>
                   </form>
@@ -290,8 +290,8 @@
             <td class="px-4 py-3 text-slate-600">{{ slot.room_number|default:"-" }}</td>
             <td class="px-4 py-3 text-slate-500">{{ slot.academic_year.name }}</td>
             <td class="px-4 py-3 text-right flex items-center justify-end gap-3">
-              <a href="{% url 'class_timetable_edit' slot.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
-              <form method="POST" action="{% url 'academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete this timetable slot?');" class="inline">
+              <a href="{% url 'academics:class_timetable_edit' slot.id %}" class="text-xs text-brand-600 hover:text-brand-800 font-medium">Edit</a>
+              <form method="POST" action="{% url 'academics:academics_delete' 'class-timetable' slot.id %}" onsubmit="return confirm('Delete this timetable slot?');" class="inline">
                 {% csrf_token %}
                 <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>
               </form>

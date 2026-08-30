@@ -78,7 +78,7 @@ class AttendanceSession(models.Model):
         on_delete=models.CASCADE,
         related_name='attendance_sessions'
     )
-    date = models.DateField(default=timezone.localdate)
+    date = models.DateField(default=timezone.localdate, db_index=True)
     marked_by = models.ForeignKey(
         Teacher,
         on_delete=models.SET_NULL,
@@ -160,7 +160,8 @@ class AttendanceRecord(models.Model):
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default=STATUS_PRESENT
+        default=STATUS_PRESENT,
+        db_index=True
     )
     remark = models.CharField(max_length=255, blank=True)
     notified_parent = models.BooleanField(default=False)
@@ -194,3 +195,43 @@ class AttendanceRecord(models.Model):
 
         if student_section != self.attendance_session.section:
             raise ValidationError("Student does not belong to the session section.")
+
+
+class StudentLeaveRequest(models.Model):
+    """
+    Model for students to submit leave requests for teacher/admin approval.
+    """
+    LEAVE_TYPES = (
+        ('sick', 'Sick Leave'),
+        ('casual', 'Casual Leave'),
+        ('urgent', 'Urgent Work'),
+        ('other', 'Other'),
+    )
+
+    STATUS_CHOICES = (
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    )
+
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        related_name='leave_requests'
+    )
+    leave_type = models.CharField(max_length=20, choices=LEAVE_TYPES, default='sick')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    reason = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True)
+    admin_remark = models.TextField(blank=True, null=True)
+    applied_on = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-applied_on']
+        verbose_name = 'Student Leave Request'
+        verbose_name_plural = 'Student Leave Requests'
+
+    def __str__(self):
+        return f"{self.student} - {self.get_leave_type_display()} ({self.start_date} to {self.end_date}) [{self.status.upper()}]"

@@ -1,0 +1,439 @@
+{% extends 'base/teacher_base.html' %}
+{% load static %}
+
+{% block title %}My Profile — Teacher Portal{% endblock %}
+{% block breadcrumb %}My Profile{% endblock %}
+
+{% block extra_css %}
+    .profile-page {
+
+        padding: 10px 0 30px;
+    }
+
+    /* Hero Banner Card */
+    .profile-hero {
+        background: linear-gradient(135deg, #1b2a4a 0%, #2c426e 100%);
+        border-radius: var(--radius, 14px);
+        padding: 32px;
+        color: #ffffff;
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(27, 42, 74, 0.15);
+    }
+
+    .profile-avatar-container {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid rgba(255, 255, 255, 0.25);
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: 800;
+        color: var(--ink, #1b2a4a);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .profile-hero-info {
+        flex: 1;
+    }
+
+    .profile-hero-info h1 {
+        font-size: 26px;
+        font-weight: 800;
+        margin: 0 0 6px 0;
+        color: #ffffff;
+    }
+
+    .profile-hero-meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 13.5px;
+        opacity: 0.9;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(4px);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-active {
+        background: #22c55e;
+        color: #ffffff;
+    }
+
+    /* Layout Grid */
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .profile-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 24px;
+        height: 100%;
+        box-sizing: border-box;
+    }
+
+    .card-title {
+        font-size: 17px;
+        font-weight: 750;
+        color: var(--ink, #1b2a4a);
+        margin: 0 0 20px 0;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .card-title svg {
+        color: var(--ink, #1b2a4a);
+    }
+
+    /* Info Table Details */
+    .info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed var(--line, #e4dcc7);
+        font-size: 13.5px;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .info-lbl {
+        color: var(--muted, #6b7280);
+        font-weight: 550;
+    }
+
+    .info-val {
+        color: var(--ink, #1b2a4a);
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .mono-val {
+        font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Form Inputs */
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 650;
+        color: var(--ink, #1b2a4a);
+        margin-bottom: 6px;
+    }
+
+    .form-control, .form-select, .form-textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line, #e4dcc7);
+        background: var(--paper, #faf8f3);
+        color: var(--ink, #1b2a4a);
+        font-size: 13.5px;
+        font-family: inherit;
+        box-sizing: border-box;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .form-control:focus, .form-select:focus, .form-textarea:focus {
+        outline: none;
+        border-color: var(--ink, #1b2a4a);
+        background: #ffffff;
+    }
+
+    .btn-save {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+        margin-top: 8px;
+    }
+
+    .btn-save:hover {
+        opacity: 0.9;
+    }
+
+    /* Subject Cards */
+    .subject-card {
+        background: var(--paper, #f6f2e7);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .subject-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .subject-title {
+        font-size: 14px;
+        font-weight: 750;
+        color: var(--ink, #1b2a4a);
+        margin: 0 0 3px 0;
+    }
+
+    .subject-sub {
+        font-size: 12px;
+        color: var(--muted, #6b7280);
+        margin: 0;
+    }
+
+    .class-badge {
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        padding: 3px 10px;
+        border-radius: 12px;
+    }
+
+    @media (max-width: 900px) {
+        .profile-grid {
+            grid-template-columns: 1fr;
+        }
+        .profile-hero {
+            flex-direction: column;
+            text-align: center;
+            align-items: center;
+        }
+        .profile-hero-meta {
+            justify-content: center;
+        }
+    }
+{% endblock %}
+
+
+{% block content %}
+<div class="profile-page">
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13.5px; font-weight: 600; {% if message.tags == 'error' %}background: #f8e9e2; color: #c1502e; border: 1px solid #eab3a8;{% else %}background: #e7f1ea; color: #3f7d58; border: 1px solid #b8dac5;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Hero Card -->
+    <div class="profile-hero">
+        <div class="profile-avatar-container">
+            {% if teacher.profile_image %}
+                <img src="{{ teacher.profile_image.url }}" alt="{{ teacher.user.get_full_name }}" class="profile-avatar">
+            {% else %}
+                <div class="profile-avatar">
+                    {{ teacher.user.first_name|slice:":1"|upper|default:teacher.user.username|slice:":1"|upper }}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="profile-hero-info">
+            <h1>{{ teacher.user.get_full_name|default:teacher.user.username }}</h1>
+            <div class="profile-hero-meta">
+                <span>Teacher ID: <strong class="mono-val">{{ teacher.teacher_id|default:"—" }}</strong></span>
+                <span>•</span>
+                <span>Subject: <strong>{{ teacher.subject|default:"General" }}</strong></span>
+                <span>•</span>
+                <span>Qualification: <strong>{{ teacher.get_qualification_display|default:teacher.qualification }}</strong></span>
+                <span class="hero-badge status-active">● {{ teacher.get_status_display|default:"Active" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="profile-grid">
+
+        <!-- Column 1: Employment & Academic Info -->
+        <div class="profile-card">
+            <h3 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Faculty & Employment Overview
+            </h3>
+
+            <div class="info-list">
+                <div class="info-row">
+                    <span class="info-lbl">Full Name</span>
+                    <span class="info-val">{{ teacher.user.get_full_name|default:teacher.user.username }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Username</span>
+                    <span class="info-val mono-val">{{ teacher.user.username }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Teacher ID</span>
+                    <span class="info-val mono-val">{{ teacher.teacher_id|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Primary Subject</span>
+                    <span class="info-val">{{ teacher.subject }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Highest Qualification</span>
+                    <span class="info-val">{{ teacher.get_qualification_display }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Experience</span>
+                    <span class="info-val mono-val">{{ teacher.experience_years }} Year(s)</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Teaching Level</span>
+                    <span class="info-val">{{ teacher.get_teaching_level_display }}</span>
+                </div>
+                {% if teacher.faculty %}
+                <div class="info-row">
+                    <span class="info-lbl">Faculty / Stream</span>
+                    <span class="info-val">{{ teacher.faculty }}</span>
+                </div>
+                {% endif %}
+                <div class="info-row">
+                    <span class="info-lbl">Shift</span>
+                    <span class="info-val">{{ teacher.get_shift_display }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Joining Date</span>
+                    <span class="info-val">{{ teacher.joining_date|date:"F d, Y"|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-lbl">Date of Birth</span>
+                    <span class="info-val">{{ teacher.date_of_birth|date:"F d, Y"|default:"Not specified" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 2: Edit Contact Details & Assigned Subjects -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+
+            <!-- Contact Update Form -->
+            <div class="profile-card">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Personal Contact Information
+                </h3>
+
+                <form method="POST" action="{% url 'teacher_profile' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" value="{{ teacher.user.email }}" readonly style="opacity: 0.75; cursor: not-allowed;" title="Email address cannot be modified directly">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="id_contact_no">Contact Phone Number</label>
+                        <input type="text" name="contact_no" id="id_contact_no" class="form-control" value="{{ teacher.contact_no|default:'' }}" placeholder="e.g. +977 98XXXXXXXX">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="id_gender">Gender</label>
+                        <select name="gender" id="id_gender" class="form-select">
+                            <option value="">Select Gender</option>
+                            <option value="male" {% if teacher.gender == 'male' %}selected{% endif %}>Male</option>
+                            <option value="female" {% if teacher.gender == 'female' %}selected{% endif %}>Female</option>
+                            <option value="other" {% if teacher.gender == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="id_address">Residential Address</label>
+                        <textarea name="address" id="id_address" class="form-textarea" rows="3" placeholder="Enter your current street address...">{{ teacher.address|default:'' }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="id_profile_image">Update Profile Picture</label>
+                        <input type="file" name="profile_image" id="id_profile_image" class="form-control" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="btn-save">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Profile Changes
+                    </button>
+                </form>
+            </div>
+
+            <!-- Assigned Subjects Card -->
+            <div class="profile-card">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    Assigned Classes & Subjects
+                </h3>
+
+                {% for sub in assigned_subjects %}
+                <div class="subject-card">
+                    <div>
+                        <h4 class="subject-title">{{ sub.subject.name }}</h4>
+                        <p class="subject-sub">
+                            Academic Session: <span class="mono-val">{{ sub.academic_year.name|default:"Current Year" }}</span>
+                        </p>
+                    </div>
+                    <span class="class-badge">Class {{ sub.school_class.name }}{% if sub.section %} ({{ sub.section.name }}){% endif %}</span>
+                </div>
+                {% empty %}
+                <div style="text-align: center; padding: 24px; color: var(--muted); font-size: 13.5px;">
+                    No class or subject assignments allocated yet for this session.
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

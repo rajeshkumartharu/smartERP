@@ -62,7 +62,7 @@
       </select>
 
       {% if selected_teacher or selected_year %}
-        <a href="{% url 'teacher_timetable' %}" class="text-xs text-slate-500 hover:text-slate-800 font-semibold px-2">Refresh View</a>
+        <a href="{% url 'academics:teacher_timetable' %}" class="text-xs text-slate-500 hover:text-slate-800 font-semibold px-2">Refresh View</a>
       {% endif %}
     </form>
   </div>

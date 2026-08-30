@@ -7,9 +7,11 @@ username: subash
 password: Asusvivobook@#123
 
 parent:
-username: rajeshkumar
+username: rajesh
 password: R@j5sh123
 
 Student:
-username:bipana
-password: 2iP@na123
+username:nirajan
+password:N8r@jan123
+
+

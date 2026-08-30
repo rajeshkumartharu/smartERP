@@ -77,7 +77,7 @@
                 {% if editing_year %}Update{% else %}Add{% endif %} academic year
             </button>
             {% if editing_year %}
-                <a href="{% url 'academic_year_list' %}"
+                <a href="{% url 'academics:academic_year_list' %}"
                    class="ml-2 inline-block py-2.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition-colors">
                     Cancel
                 </a>
@@ -114,10 +114,10 @@
                     <td class="px-4 py-3 text-center">
                         <div class="flex items-center justify-center gap-2">
                             <!-- Edit link -->
-                            <a href="{% url 'academic_year_edit' year.id %}"
+                            <a href="{% url 'academics:academic_year_edit' year.id %}"
                                class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</a>
                             <!-- Delete form -->
-                            <form method="POST" action="{% url 'delete_academic_year' year.id %}"
+                            <form method="POST" action="{% url 'academics:delete_academic_year' year.id %}"
                                   onsubmit="return confirm('Delete this year?');" class="inline">
                                 {% csrf_token %}
                                 <button type="submit" class="text-xs text-red-500 hover:text-red-700">Delete</button>

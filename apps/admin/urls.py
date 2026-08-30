@@ -29,4 +29,19 @@ urlpatterns = [
     path('teachers/<int:pk>/toggle-active/', views.teacher_toggle_active, name='teacher_toggle_active'),
     path('teachers/<int:pk>/delete/', views.teacher_delete, name='teacher_delete'),
 
+    # ==========================
+    # Announcement URLs
+    # ==========================
+    path('announcements/', views.announcement_list, name='admin_announcements'),
+    path('announcements/create/', views.announcement_create, name='admin_announcement_create'),
+    path('announcements/<int:pk>/delete/', views.announcement_delete, name='admin_announcement_delete'),
+    path('announcements/<int:pk>/toggle-pin/', views.announcement_toggle_pin, name='admin_announcement_toggle_pin'),
+    path('notifications/history/', views.notification_history, name='notification_history'),
+    # ==========================
+    # Results & Examinations URLs
+    # ==========================
+    path('results/', views.admin_results_view, name='admin_results'),
+    path('results/list/', views.admin_results_view, name='result_list'),
+    path('report-cards/', views.admin_report_cards_view, name='report_cards'),
+    path('grade-rules/', views.admin_grade_rules_view, name='grade_rules'),
 ]

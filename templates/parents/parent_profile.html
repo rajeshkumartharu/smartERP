@@ -1,0 +1,389 @@
+{% extends 'base/parent_base.html' %}
+{% load static %}
+
+{% block title %}My Profile — Parent Portal{% endblock %}
+{% block breadcrumb %}My Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-page {
+        padding: 10px 0 30px;
+    }
+
+    /* Hero Banner Card */
+    .profile-hero {
+        background: linear-gradient(135deg, #1b2a4a 0%, #2c426e 100%);
+        border-radius: var(--radius, 14px);
+        padding: 32px;
+        color: #ffffff;
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(27, 42, 74, 0.15);
+    }
+
+    .profile-avatar-container {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid rgba(255, 255, 255, 0.25);
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: 800;
+        color: var(--ink, #1b2a4a);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .profile-hero-info {
+        flex: 1;
+    }
+
+    .profile-hero-info h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0 0 6px;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .profile-hero-subtitle {
+        font-size: 14px;
+        color: var(--gold-soft, #e7d9a8);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .profile-tag {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(4px);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Grid Layout */
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+        .profile-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Cards & Panels */
+    .profile-card {
+        background: #ffffff;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 14px;
+        padding: 28px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 16px -4px rgba(27, 42, 74, 0.04);
+    }
+
+    .card-header-title {
+        font-family: 'Fraunces', serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+        margin: 0 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+    }
+
+    /* Form Fields */
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 14px;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 8px;
+        background: #ffffff;
+        color: var(--ink, #1b2a4a);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+        outline: none;
+        border-color: var(--gold, #c9a227);
+        box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
+    }
+
+    .btn-save {
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        padding: 12px 28px;
+        font-size: 14px;
+        font-weight: 700;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.1s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-save:hover {
+        background: #2c426e;
+        transform: translateY(-1px);
+    }
+
+    /* Children Cards */
+    .child-card-item {
+        background: #fdfbf7;
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        transition: transform 0.2s ease;
+    }
+
+    .child-card-item:hover {
+        transform: translateY(-2px);
+        border-color: var(--gold, #c9a227);
+    }
+
+    .child-avatar-sm {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #1b2a4a;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 16px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+    <!-- Messages Banner -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="p-4 mb-6 rounded-xl text-sm font-semibold {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200{% else %}bg-emerald-50 text-emerald-800 border border-emerald-200{% endif %} flex items-center justify-between">
+                <span>{{ message }}</span>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Profile Hero Banner -->
+    <div class="profile-hero">
+        <div class="profile-avatar-container">
+            {% if profile.profile_image %}
+                <img src="{{ profile.profile_image.url }}" alt="{{ user.get_full_name }}" class="profile-avatar">
+            {% else %}
+                <div class="profile-avatar">
+                    {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                </div>
+            {% endif %}
+        </div>
+        <div class="profile-hero-info">
+            <h1>
+                {{ user.get_full_name|default:user.username }}
+                <span class="profile-tag">{{ profile.get_relation_display }}</span>
+            </h1>
+            <div class="profile-hero-subtitle">
+                <span>Parent ID: <strong>{{ profile.parent_id }}</strong></span>
+                <span>•</span>
+                <span>Phone: <strong>{{ profile.contact_no|default:"—" }}</strong></span>
+                <span>•</span>
+                <span>Status: <strong class="capitalize text-emerald-300">{{ profile.status }}</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="profile-grid">
+        
+        <!-- Left Column: Edit Form -->
+        <div>
+            <div class="profile-card">
+                <h2 class="card-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Update Profile Information
+                </h2>
+
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">First Name</label>
+                            <input type="text" name="first_name" class="form-input" value="{{ user.first_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" class="form-input" value="{{ user.last_name }}">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" name="email" class="form-input" value="{{ user.email }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Contact Number</label>
+                            <input type="text" name="contact_no" class="form-input font-mono" value="{{ profile.contact_no }}" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">Occupation</label>
+                            <input type="text" name="occupation" class="form-input" value="{{ profile.occupation|default:'' }}" placeholder="e.g. Businessman, Doctor, Engineer">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Relation to Student</label>
+                            <select name="relation" class="form-select">
+                                {% for code, label in profile.RELATION_CHOICES %}
+                                    <option value="{{ code }}" {% if profile.relation == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label class="form-label">Gender</label>
+                            <select name="gender" class="form-select">
+                                {% for code, label in profile.gender_choices %}
+                                    <option value="{{ code }}" {% if profile.gender == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Profile Image</label>
+                            <input type="file" name="profile_image" class="form-input" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Residential Address</label>
+                        <textarea name="address" rows="3" class="form-textarea" placeholder="Enter residential address">{{ profile.address|default:'' }}</textarea>
+                    </div>
+
+                    <div class="mt-6 flex justify-end">
+                        <button type="submit" class="btn-save">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            Save Profile Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Linked Children & Account Summary -->
+        <div>
+            <!-- Linked Children Roster -->
+            <div class="profile-card">
+                <h2 class="card-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Linked Children ({{ children|length }})
+                </h2>
+
+                {% if children %}
+                    {% for child in children %}
+                        <div class="child-card-item">
+                            <div class="flex items-center gap-3">
+                                <div class="child-avatar-sm">
+                                    {{ child.user.first_name|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-sm text-slate-900">{{ child.user.get_full_name }}</div>
+                                    <div class="text-xs text-slate-500 font-mono">ID: {{ child.student_id }} • Class {{ child.class_name }} {{ child.section|default:"" }}</div>
+                                </div>
+                            </div>
+                            <a href="{% url 'parent_dashboard' %}?child_id={{ child.id }}" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
+                                View Status →
+                            </a>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-6 text-xs text-slate-500">
+                        No active children currently mapped.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Account Summary Card -->
+            <div class="profile-card">
+                <h2 class="card-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 9.5h20"/></svg>
+                    Account Credentials
+                </h2>
+                <div class="space-y-3 text-xs">
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span class="text-slate-500 font-medium">Username:</span>
+                        <span class="font-bold text-slate-800 font-mono">{{ user.username }}</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span class="text-slate-500 font-medium">Role:</span>
+                        <span class="font-bold text-slate-800 capitalize">Parent / Guardian</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span class="text-slate-500 font-medium">Member Since:</span>
+                        <span class="font-bold text-slate-800 font-mono">{{ user.date_joined|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="mt-4 pt-2">
+                        <a href="{% url 'request_password_change' %}" class="block text-center w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-semibold text-xs transition-colors">
+                            🔑 Change Password
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

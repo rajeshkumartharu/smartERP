@@ -1,0 +1,327 @@
+{% extends 'base/student_base.html' %}
+{% load static %}
+
+{% block title %}Exam Schedule — SmartSchool{% endblock %}
+{% block breadcrumb %}Exam Schedule{% endblock %}
+
+{% block extra_css %}
+<style>
+    .exam-page {
+        padding: 10px 0 30px;
+    }
+
+    .exam-header {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .exam-header h1 {
+        font-size: 24px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .exam-header p {
+        color: var(--muted, #6b7280);
+        margin: 0;
+        font-size: 13.5px;
+    }
+
+    /* Filter Bar */
+    .filter-panel {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 600;
+        border: 1px solid var(--line, #e4dcc7);
+        background: var(--card, #ffffff);
+        color: var(--slate, #475569);
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+        background: var(--paper, #f6f2e7);
+        color: var(--ink, #1b2a4a);
+    }
+
+    .filter-btn.active {
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        border-color: var(--ink, #1b2a4a);
+    }
+
+    /* Exam Schedule Card */
+    .exam-card {
+        background: var(--card, #ffffff);
+        border: 1px solid var(--line, #e4dcc7);
+        border-radius: var(--radius, 14px);
+        margin-bottom: 24px;
+        overflow: hidden;
+    }
+
+    .exam-head {
+        background: var(--paper, #f6f2e7);
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .exam-title h2 {
+        font-size: 18px;
+        font-weight: 750;
+        margin: 0 0 4px 0;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .exam-title p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted, #6b7280);
+    }
+
+    .date-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        background: #eaf2f8;
+        color: #2b6cb0;
+        font-size: 12.5px;
+        font-weight: 650;
+    }
+
+    .schedule-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+        padding: 14px 20px;
+        text-align: left;
+        border-bottom: 1px solid var(--line, #e4dcc7);
+        font-size: 13.5px;
+    }
+
+    .schedule-table th {
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted, #6b7280);
+        background: #faf8f3;
+        font-weight: 700;
+    }
+
+    .schedule-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .date-box {
+        font-weight: 700;
+        color: var(--ink, #1b2a4a);
+    }
+
+    .date-sub {
+        font-size: 11.5px;
+        color: var(--muted, #6b7280);
+        font-weight: normal;
+    }
+
+    .time-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-weight: 600;
+        color: var(--ink, #1b2a4a);
+        background: var(--paper, #f6f2e7);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        border: 1px solid var(--line, #e4dcc7);
+    }
+
+    .room-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: #e7eaf2;
+        color: #1b2a4a;
+        font-weight: 600;
+        font-size: 12px;
+    }
+
+    .btn-print {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: var(--ink, #1b2a4a);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .btn-print:hover {
+        opacity: 0.9;
+    }
+
+    @media print {
+        body { background: #ffffff !important; color: #000000 !important; }
+        .sidebar, .topbar, .filter-panel, .btn-print, .breadcrumb-bar { display: none !important; }
+        .main { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+        .exam-card { border: 1px solid #000000 !important; page-break-inside: avoid; }
+    }
+
+    @media (max-width: 640px) {
+        .exam-head { flex-direction: column; align-items: flex-start; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="exam-page">
+
+    <!-- Header -->
+    <div class="exam-header">
+        <div>
+            <h1>Examination Routine & Schedule</h1>
+            <p>
+                Class: <strong style="color: var(--ink);">{{ student.school_class.name|default:"—" }}{% if student.section %} - {{ student.section.name }}{% endif %}</strong>
+                &nbsp;|&nbsp; Academic Year: <strong style="color: var(--ink);">{{ student.academic_year|default:"—" }}</strong>
+            </p>
+        </div>
+        <button onclick="window.print()" class="btn-print">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print Exam Routine
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-panel">
+        <div style="font-size: 13.5px; font-weight: 600; color: var(--ink);">Select Examination:</div>
+        <div class="filter-btn-group">
+            <a href="{% url 'student_exam_schedule' %}" class="filter-btn {% if not selected_exam %}active{% endif %}">All Exams</a>
+            {% for ex in available_exams %}
+                <a href="{% url 'student_exam_schedule' %}?exam_id={{ ex.id }}" class="filter-btn {% if selected_exam and selected_exam.id == ex.id %}active{% endif %}">
+                    {{ ex.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Exam Cards List -->
+    {% for group in exam_groups %}
+    <div class="exam-card">
+        <div class="exam-head">
+            <div class="exam-title">
+                <h2>{{ group.exam.name }}</h2>
+                <p>Term: {{ group.exam.term|default:group.exam.get_exam_type_display }} &nbsp;|&nbsp; Total Papers: {{ group.schedules|length }}</p>
+            </div>
+            <div class="date-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Exam Period: {{ group.start_date|date:"M d, Y" }} – {{ group.end_date|date:"M d, Y" }}
+            </div>
+        </div>
+
+        <div class="schedule-table-wrapper">
+            <table class="schedule-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Date & Day</th>
+                        <th style="width: 25%;">Time Slot</th>
+                        <th style="width: 25%;">Subject</th>
+                        <th style="width: 13%;">Room / Hall</th>
+                        <th style="width: 12%;">Full / Pass Marks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in group.schedules %}
+                    <tr>
+                        <td>
+                            <div class="date-box">{{ item.exam_date|date:"F d, Y" }}</div>
+                            <div class="date-sub">{{ item.exam_date|date:"l" }}</div>
+                        </td>
+                        <td>
+                            <span class="time-badge">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+                                {{ item.start_time|time:"h:i A" }} – {{ item.end_time|time:"h:i A" }}
+                            </span>
+                        </td>
+                        <td style="font-weight: 700; color: var(--ink);">
+                            {{ item.subject.name }}
+                            {% if item.subject.code %}
+                                <span style="font-size: 11.5px; font-weight: normal; color: var(--muted);">({{ item.subject.code }})</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.room_number %}
+                                <span class="room-badge">{{ item.room_number }}</span>
+                            {% else %}
+                                <span style="color: var(--muted);">—</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--ink);">
+                            {{ item.max_marks|floatformat:0 }} / {{ item.pass_marks|floatformat:0 }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 30px; color: var(--muted); font-size: 13px;">
+                            No examination papers scheduled.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% empty %}
+    <div class="exam-card" style="padding: 50px 20px; text-align: center;">
+        <h3 style="margin-bottom: 8px; color: var(--ink);">No Exam Schedules Published</h3>
+        <p style="font-size: 13.5px; color: var(--muted); margin: 0;">
+            There are currently no published examination schedules for your class. Please check back later.
+        </p>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}
