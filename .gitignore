@@ -26,3 +26,4 @@ Thumbs.db__pycache__/
 *.pyc
 venv/
 erpVenv/
+.env
