@@ -1,0 +1,28 @@
+# SmartSchool ERP - Python Dependencies & Requirements
+
+# Core Web Framework
+Django==6.0.5
+
+# Database Driver (PostgreSQL)
+psycopg2-binary==2.9.12
+
+# Configuration & Environment Variables
+python-decouple==3.8
+
+# AI Evaluation Engine (Google Gemini AI)
+google-generativeai==0.8.6
+
+# Excel Import/Export Handling
+openpyxl==3.1.5
+
+# Image Handling (User Profile Pictures)
+Pillow==12.2.0
+
+# HTTP Client & Utilities
+requests==2.34.2
+
+# Supporting Libraries
+asgiref==3.11.1
+sqlparse==0.5.5
+pydantic==2.13.4
+certifi==2026.7.22
