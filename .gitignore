@@ -22,4 +22,7 @@ media/
 
 # OS files
 .DS_Store
-Thumbs.db
+Thumbs.db__pycache__/
+*.pyc
+venv/
+erpVenv/
