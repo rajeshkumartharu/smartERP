@@ -22,7 +22,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
-    path('/', include('apps.accounts.urls')),
+    path('', include('apps.accounts.urls')),
     path('students/', include('apps.students.urls')),
     path('teachers/', include('apps.teachers.urls')),
     path('parents/', include('apps.parents.urls')),
